@@ -159,6 +159,41 @@ class VyOSSSHClient:
         self._exec(f"reboot in {delay_seconds // 60 or 1}")
         return True
 
+    def get_metrics(self) -> dict[str, Any]:
+        """Collect only public counters in a single SSH round trip."""
+        raw = self._exec(
+            "export LC_ALL=C; "
+            "top -bn2 -d 0.2 | awk '/Cpu[(]s[)]/ {idle=$8} END {print idle}'; "
+            "free -b | awk 'NR==2 {print $2, $3}'; "
+            "uptime -p; cut -d ' ' -f1-3 /proc/loadavg; "
+            "ip neigh show nud reachable nud delay nud probe && echo END"
+        )
+        idle, memory, uptime, load, *neighbors, marker = raw.splitlines()
+        if marker != "END":
+            raise ValueError("Missing neighbor data")
+        # Count each active MAC once across IPv4 and IPv6 addresses.
+        devices = {
+            match[1].lower()
+            for line in neighbors
+            if (match := re.search(r"\blladdr\s+([0-9a-fA-F:]+)\s+", line))
+            and line.endswith(("REACHABLE", "DELAY", "PROBE"))
+        }
+        total, used = map(int, memory.split())
+        short, medium, long = map(float, load.split())
+        if used > total or not uptime.startswith("up "):
+            raise ValueError("Invalid router metrics")
+        return {
+            "cpu_percent": round(100 - float(idle), 1),
+            "memory_total": total,
+            "memory_used": used,
+            "memory_percent": round(100 * used / total, 1),
+            "uptime": uptime,
+            "load_1m": short,
+            "load_5m": medium,
+            "load_15m": long,
+            "connected_devices": len(devices),
+        }
+
     def get_system_info(self) -> dict[str, Any]:
         """Collect system metrics via SSH."""
         info: dict[str, Any] = {}

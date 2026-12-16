@@ -11,6 +11,7 @@ from routers import auth, system, interfaces, routing, firewall, nat, dhcp, dns,
 from routers import services
 from routers import audit as audit_router
 from routers import ids, flow, adguard
+from routers import metrics
 
 logging.basicConfig(
     stream=sys.stdout,
@@ -32,6 +33,7 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(system.router)
+app.include_router(metrics.router)
 app.include_router(interfaces.router)
 app.include_router(routing.router)
 app.include_router(firewall.router)

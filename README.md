@@ -15,6 +15,7 @@ A self-hosted web interface for [VyOS](https://vyos.io/) Community Edition. Mana
 | Section | Capabilities |
 |---|---|
 | **Dashboard** | CPU/memory history charts, interface traffic sparklines, uptime |
+| **Homepage** | Anonymous CPU, memory, uptime and load metrics |
 | **Interfaces** | List all interfaces, view/edit IPs, enable/disable, link state |
 | **Routing** | Static routes CRUD, full routing table (RIB) viewer |
 | **Firewall** | Rules per chain (input/forward/output + named), firewall groups |
@@ -135,12 +136,62 @@ pytest tests/
 | `VYOS_API_KEY` | VyOS HTTP API key (enables REST mode) | — |
 | `VYOS_API_URL` | VyOS HTTPS base URL | `https://10.10.10.1` |
 | `VYOS_TLS_VERIFY` | Verify TLS cert | `false` |
+| `METRICS_ENABLED` | Allow anonymous Homepage metrics | `true` |
 | `CORS_ORIGINS` | JSON array of allowed CORS origins | `["http://localhost:3000"]` |
+
+## Homepage widget
+
+**Anonymous access is enabled by default.** Anyone who can reach the GUI or
+backend can read `GET /api/metrics/glances`. Restrict access to trusted networks
+or set `METRICS_ENABLED=false` and recreate the backend to return HTTP 404.
+
+The endpoint uses the backend's configured VyOS SSH connection, even before
+GUI login. It caches results for 15 seconds per worker, including HTTP 503
+responses when collection fails. Memory totals and usage are in bytes.
+Load averages cover 1, 5 and 15 minutes.
+
+`connected_devices` estimates active devices by counting unique MAC addresses
+across all interfaces in the router's IPv4 and IPv6 neighbor tables (REACHABLE,
+DELAY or PROBE). It can include upstream gateways and miss idle clients.
+Only the count is published.
+
+Add this [Custom API widget](https://gethomepage.dev/widgets/services/customapi/)
+to Homepage's `services.yaml`. Replace `vyos-gui` with a hostname reachable
+from Homepage for `url` and from your browser for `href`. No Glances server is required.
+
+```yaml
+- Network:
+    - VyOS:
+        icon: vyos.png
+        href: http://vyos-gui:3000
+        widget:
+          type: customapi
+          url: http://vyos-gui:3000/api/metrics/glances
+          refreshInterval: 15000
+          mappings:
+            - field: cpu_percent
+              label: CPU
+              format: float
+              suffix: "%"
+            - field: memory_percent
+              label: RAM
+              format: float
+              suffix: "%"
+            - field: uptime
+              label: Uptime
+              format: text
+            - field: connected_devices
+              label: Devices
+              format: number
+            - field: load_1m
+              label: Load
+              format: float
+```
 
 ## Security Notes
 
 - GUI authentication uses PBKDF2-SHA256 (260 000 iterations) — not bcrypt, to avoid issues with Docker Compose variable substitution on bcrypt hashes.
-- VyOS credentials are stored only in the encrypted session cookie; they are never written to disk or logged.
+- GUI sessions store VyOS credentials in an encrypted cookie. Protect the backend SSH credentials in your environment and keep `.env` out of Git.
 - All config paths are validated server-side with strict regex to prevent injection.
 - Destructive operations (reboot, poweroff, firewall rule delete) require a 60-second confirmation token.
 

@@ -237,3 +237,60 @@ def test_enable_service_configure_failure_returns_500(client, session_cookie):
         resp = client.post("/api/services/ssh/enable", cookies=session_cookie)
 
     assert resp.status_code == 500
+
+
+@pytest.fixture
+def metrics_ssh(monkeypatch):
+    from routers import metrics
+
+    monkeypatch.setattr(metrics, "_expires", 0)
+    monkeypatch.setattr(metrics, "_snapshot", None)
+    with patch.object(metrics.VyOSSSHClient, "_exec", return_value=(
+        "87.5\n4096 1024\nup 2 days\n0.24 0.31 0.28\n"
+        "192.0.2.1 dev eth1 lladdr aa:bb:cc:dd:ee:01 REACHABLE\n"
+        "fe80::1 dev eth1 lladdr aa:bb:cc:dd:ee:01 DELAY\n"
+        "192.0.2.2 dev eth1 lladdr aa:bb:cc:dd:ee:02 PROBE\n"
+        "192.0.2.3 dev eth1 lladdr aa:bb:cc:dd:ee:03 STALE\nEND"
+    )) as ssh:
+        yield ssh
+
+
+def test_public_metrics(client, metrics_ssh, monkeypatch):
+    url = "/api/metrics/glances"
+    with patch("routers.metrics.monotonic", return_value=100) as clock:
+        response = client.get(url)
+        assert response.status_code == 200
+        assert response.json() == {
+            "cpu_percent": 12.5, "memory_total": 4096, "memory_used": 1024,
+            "memory_percent": 25.0, "uptime": "up 2 days",
+            "connected_devices": 2,
+            "load_1m": 0.24, "load_5m": 0.31, "load_15m": 0.28,
+        }
+        assert client.get(url).json() == response.json()
+        metrics_ssh.assert_called_once()
+        clock.return_value = 115
+        metrics_ssh.side_effect = RuntimeError("private details")
+        for _ in range(2):
+            error = client.get(url)
+            assert error.status_code == 503
+            assert "private details" not in error.text
+        assert metrics_ssh.call_count == 2
+        monkeypatch.setattr(settings, "metrics_enabled", False)
+        assert client.get(url).status_code == 404
+    assert client.get("/api/system/info").status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_concurrent_metrics(metrics_ssh, monkeypatch):
+    import asyncio
+    from routers import metrics
+
+    monkeypatch.setattr(metrics, "_lock", asyncio.Lock())
+    results = await asyncio.gather(*(metrics.glances() for _ in range(5)))
+    assert all(result == results[0] for result in results)
+    metrics_ssh.assert_called_once()
+
+
+def test_empty_neighbors(client, metrics_ssh):
+    metrics_ssh.return_value = "98\n4096 512\nup 1 day\n0 0 0\nEND"
+    assert client.get("/api/metrics/glances").json()["connected_devices"] == 0
