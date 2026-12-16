@@ -15,6 +15,7 @@ from cryptography.fernet import Fernet, InvalidToken
 from fastapi import HTTPException
 
 from core.config import settings
+from core import notifications
 
 
 def cipher(purpose: str) -> Fernet:
@@ -94,6 +95,15 @@ def event(version: int, operator: str, state: str) -> None:
     logging.getLogger("routers.snapshots").info(
         '{"event":"configuration_version","snapshot":%d,"operator":"%s","state":"%s"}',
         version, operator, state)
+
+    if state not in {"captured", "pending", "applying", "confirming", "confirmed"}:
+        try:
+            with database() as db:
+                row = db.execute("SELECT router FROM snapshots WHERE id=?", (version,)).fetchone()
+            if row:
+                notifications.configuration(row["router"], version, state)
+        except Exception:
+            logging.warning("Configuration notification could not be recorded")
 
 
 def finish(version: int, operator: str, state: str) -> None:

@@ -6,7 +6,15 @@ Phase 1 reached main in `c5684a3` and hosted CI passed. Phase 2 is complete for 
 
 Phase 1 verification covered 47 backend tests, frontend lint, type checking, build, one Vitest test and 12 Chromium checks of Login and Audit at 375, 768 and 1440 pixels in both themes. Router failures and recovery were simulated. Both images built locally and passed the deployment smoke test. A SQLite snapshot restored into a clean directory matched the source snapshot byte for byte. No load test was performed.
 
-Next, start Phase 3 with dashboard identity, connection state and data freshness. Keep live rollback validation separate.
+Phase 3 is implemented and verified with simulated router data. WAN probes are opt-in. The 30-day comparisons accumulate as the collector records hourly summaries. See [Monitoring and history](../README.md#monitoring-and-history) for setup and interpretation.
+
+Phase 3 verification covered 90 backend tests, frontend lint, type checking, a production build, four Vitest tests and 30 Chromium checks across both themes at 375, 768 and 1440 pixels. Both Compose configurations validated and the two locally built images passed the deployment smoke test. Live sensor support, WAN probes and timed rollback remain unverified.
+
+Phase 4 device inventory and reservation review are implemented with simulated router verification. Device history and flow sampling are opt-in. The collector can observe overlapping flow snapshots, so reliable daily byte totals remain open. See [Device inventory](../README.md#device-inventory) for setup and retention.
+
+Phase 4 verification covered 95 backend tests, frontend lint and type checking, a production build, six Vitest tests and 36 Chromium checks at 375, 768 and 1440 pixels in both themes. Both Compose configurations validated. The container smoke test and offline registry check passed. No live router changes were made.
+
+Next, plan Phase 5 administration. Keep live telemetry and rollback validation separate.
 
 Preserve unrelated work and start new feature branches from current main. Use mocks for router interactions. Obtain explicit approval before changing router configuration.
 
@@ -64,18 +72,19 @@ Local verification covered 83 backend tests, lint, type checking, two frontend u
 
 ## Phase 3 — Dashboard and operations
 
-- [ ] Show hostname, version, uptime, connection state, pending changes, health reasons and last successful update. Preserve both themes and stale-data indicators.
-- [ ] Lead with WAN download/upload, device and connection counts. Follow with traffic charts, internet and system health, top consumers, interface status, recent events and active alerts.
-- [ ] Track WAN availability, latency, jitter and loss. Add interface utilization, errors and drops, per-core CPU, disk and temperature where available.
-- [ ] Add 1h, 6h, 24h and 7d views plus 30-day comparisons using aggregates. Support synchronized ranges, zoom, export and later widget reordering, resizing and hiding.
-- [ ] Add configurable thresholds, notification history and unread counts. Include interface changes, configuration events and VPN peer status.
+- [x] Show hostname, version, uptime, connection state, pending changes, health reasons and last successful update. Preserve both themes and stale-data indicators.
+- [x] Lead with WAN download/upload, device and connection counts. Follow with traffic charts, internet and system health, top consumers, interface status, recent events and active alerts.
+- [x] Track WAN availability, latency, jitter and loss. Add interface utilization, errors and drops, per-core CPU, disk and temperature where available.
+- [x] Add 1h, 6h, 24h and 7d views plus 30-day comparisons using aggregates. Support synchronized ranges, zoom, export and later widget reordering, resizing and hiding.
+- [x] Add configurable thresholds, notification history and unread counts. Include interface changes, configuration events and VPN peer status.
 
 ## Phase 4 — Devices
 
-- [ ] Persist aliases, icons, groups, first and last observation, connection history and offline MAC vendor lookup.
-- [ ] Separate observed connectivity from DHCP lease status. Deduplicate leases and reservations by MAC.
-- [ ] Add a detail drawer for addresses, DHCP, VLAN, traffic history and daily usage. Confirm telemetry coverage before presenting per-device totals.
-- [ ] Add new-device alerts, saved filters, CSV export and a reviewed DHCP reservation workflow.
+- [x] Persist aliases, icons, groups, first and last observation, connection history and offline MAC vendor lookup.
+- [x] Separate observed connectivity from DHCP lease status. Deduplicate leases and reservations by MAC.
+- [x] Show addresses, DHCP, VLAN, observation history and outbound flow snapshots by UTC day in the detail drawer.
+- [ ] Verify complete, non-overlapping traffic accounting in both directions before displaying daily per-device usage totals.
+- [x] Add new-device alerts, saved filters, CSV export and a reviewed DHCP reservation workflow.
 
 ## Phase 5 — Administration
 
@@ -109,7 +118,7 @@ Keep SQLite for single-router installs. Consider PostgreSQL if concurrency or mu
 | Daily aggregates | 1 year |
 | Audit events | 180–365 days |
 | Configuration snapshots | Last 30 versions plus scheduled backups |
-| Device history | Configurable |
+| Device history | Opt-in, seven days of changes and flow snapshots. Profiles and first and last observations persist. |
 
 ## Phase 7 — Extensions
 

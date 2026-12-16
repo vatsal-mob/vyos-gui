@@ -1,3 +1,5 @@
+from ipaddress import IPv4Address
+from typing import Literal
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import Field
 
@@ -23,8 +25,11 @@ class Settings(BaseSettings):
     # App
     cors_origins: list[str] = Field(default=["http://localhost:3000", "http://localhost:5173"])
     metrics_enabled: bool = True
+    wan_probe_target: IPv4Address | Literal[""] = ""
     wan_interface: str = ""
     history_enabled: bool = False
+    device_history_enabled: bool = False
+    device_flow_enabled: bool = False
     scheduled_backups: bool = False
     timed_commit_build: str = ""
     history_path: str = "data/metrics.sqlite3"

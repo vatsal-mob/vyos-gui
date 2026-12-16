@@ -9,6 +9,7 @@ from typing import Any
 import paramiko
 
 from vyos.inventory import inventory
+from vyos.telemetry import COUNTERS, sensors
 from vyos.models import VyOSCredentials
 
 logger = logging.getLogger(__name__)
@@ -196,7 +197,7 @@ class VyOSSSHClient:
             "free -b | awk 'NR==2 {print $2, $3}'; "
             "uptime -p; cut -d ' ' -f1-3 /proc/loadavg; "
             "hostname; . /etc/os-release; echo \"$PRETTY_NAME\"; "
-            "ip -4 route show default; ip -o link show; cat /proc/net/dev"
+            "ip -4 route show default; ip -o link show; cat /proc/net/dev" + COUNTERS
         )
         idle, memory, uptime, load, hostname, version, *rows = raw.splitlines()
         links, routes, counters = {}, [], {}
@@ -226,6 +227,7 @@ class VyOSSSHClient:
             "load_1m": short,
             "load_5m": medium,
             "load_15m": long,
+            **sensors(rows),
             "hostname": hostname, "version": version, "links": links, "counters": counters,
             "wan": min(routes)[1] if routes else None,
         }

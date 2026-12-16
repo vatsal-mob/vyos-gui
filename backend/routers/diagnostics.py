@@ -136,7 +136,7 @@ def _parse_top_talkers(raw: str) -> list[dict]:
         [{"ip": k, **v} for k, v in counts.items()],
         key=lambda x: x["connections"],
         reverse=True
-    )[:10]
+    )
 
 
 @router.get("/conntrack")
@@ -152,10 +152,13 @@ async def get_conntrack(client: Annotated[VyOSClient, Depends(get_vyos_client)])
 
 @router.get("/top-talkers")
 async def get_top_talkers(client: Annotated[VyOSClient, Depends(get_vyos_client)]):
-    """Return top 10 source IPs by connection count."""
+    """Rank sources by connection count and by reported original-direction bytes."""
     try:
         raw = await client.show_conntrack()
-        return {"talkers": _parse_top_talkers(raw if isinstance(raw, str) else "")}
+        rows = _parse_top_talkers(raw if isinstance(raw, str) else "")
+        volume = sorted((row for row in rows if row["bytes"] is not None),
+                        key=lambda row: row["bytes"], reverse=True)
+        return {"talkers": rows[:10], "by_bytes": volume[:10]}
     except Exception as e:
         logger.error("get_top_talkers failed: %s", e)
         raise HTTPException(status_code=502, detail="Connection table unavailable") from e

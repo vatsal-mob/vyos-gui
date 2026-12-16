@@ -1,323 +1,502 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { useThemeStore } from "../store/theme";
-import Chart from "react-apexcharts";
 import {
-  Activity,
-  Cpu,
-  MemoryStick,
-  Network,
+  ArrowDownLeft,
+  ArrowUpRight,
   MonitorSmartphone,
+  Network,
+  Download,
+  ZoomIn,
+  Router,
 } from "lucide-react";
-import { useLive, useHistory, Sample } from "../hooks/useMonitoring";
+import {
+  useLive,
+  useHistory,
+  useComparison,
+  useInbox,
+  type Sample,
+  type Live,
+} from "../hooks/useMonitoring";
+import { usePendingStore } from "../store/pending";
 import TopTalkers from "../components/dashboard/TopTalkers";
 import FirewallFeed from "../components/dashboard/FirewallFeed";
+import { Timeline } from "../components/dashboard/Timeline";
+import { Events } from "../components/dashboard/Notifications";
+import Widgets from "../components/dashboard/Widgets";
+import {
+  mean,
+  selectRange,
+  exportRows,
+  type WindowRange,
+} from "../lib/performance";
 
-const panel = "bg-card rounded-lg border border-border p-4 min-w-0";
 const muted = "text-xs text-muted-foreground";
-const rate = (n: number | null) => (n == null ? "—" : n.toFixed(2));
-function Trend({
-  samples,
-  traffic = false,
-  stride,
-}: {
-  samples: Sample[];
-  traffic?: boolean;
-  stride: number;
-}) {
-  const mode = useThemeStore((s) => s.theme);
-  const keys = traffic
-    ? (["download_mbps", "upload_mbps"] as const)
-    : (["cpu_percent", "memory_percent"] as const);
-  const names = traffic ? ["Download", "Upload"] : ["CPU", "Memory"];
-  const series = keys.map((key, i) => ({
-    name: names[i],
-    data: samples.flatMap((s, j) => {
-      const p = { x: s.ts * 1000, y: s[key] ?? null };
-      return j && s.ts - samples[j - 1].ts > stride * 60 + 35
-        ? [{ x: p.x - 60000, y: null }, p]
-        : [p];
-    }),
-  }));
-  if (!series.some((s) => s.data.some((p) => p.y != null)))
-    return (
-      <div className="h-44 grid place-items-center text-sm text-muted-foreground">
-        Waiting for samples
-      </div>
-    );
+const button =
+  "rounded-md px-2.5 py-2 text-xs hover:bg-muted disabled:opacity-50 inline-flex items-center gap-1";
+const fmt = (v?: number | null, suffix = "", digits = 1) =>
+  v == null ? "—" : v.toFixed(digits) + suffix;
+function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Chart
-      type="area"
-      height={200}
-      series={series}
-      options={{
-        chart: {
-          toolbar: { show: false },
-          animations: { enabled: false },
-          zoom: { enabled: false },
-          foreColor: mode === "dark" ? "#bdc9da" : "#475569",
-          background: "transparent",
-        },
-        theme: { mode },
-        colors: ["#0ea5e9", "#f59e0b"],
-        dataLabels: { enabled: false },
-        stroke: { width: 2, curve: "straight" },
-        markers: { size: samples.length < 5 ? 3 : 0 },
-        fill: {
-          type: "gradient",
-          gradient: { opacityFrom: 0.35, opacityTo: 0.03 },
-        },
-        grid: { borderColor: "rgba(130,150,180,0.15)" },
-        xaxis: { type: "datetime", labels: { datetimeUTC: false } },
-        yaxis: {
-          min: 0,
-          max: traffic ? undefined : 100,
-          labels: {
-            formatter: (v) => v.toFixed(traffic ? 2 : 0) + (traffic ? "" : "%"),
-          },
-        },
-        tooltip: { x: { format: "dd MMM HH:mm:ss" } },
-        legend: { position: "top", horizontalAlign: "left" },
-      }}
-    />
+    <section className="h-full rounded-xl border bg-card p-4 text-sm">
+      <h3 className="font-display font-semibold mb-3">{title}</h3>
+      {children}
+    </section>
+  );
+}
+function Reading({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className="flex justify-between gap-2 py-1.5">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="font-mono text-right">{value}</span>
+    </div>
   );
 }
 
-export default function Dashboard() {
-  const live = useLive();
-  const [hours, setHours] = useState(1);
-  const history = useHistory(hours);
-  const [offline, setOffline] = useState(false);
-  const [recent, setRecent] = useState<Sample[]>([]);
-  const d = live.data;
-  useEffect(() => {
-    if (live.isError) setOffline(true);
-    else if (offline) {
-      const timer = setTimeout(() => setOffline(false), 7000);
-      return () => clearTimeout(timer);
-    }
-  }, [live.isError, offline]);
-  useEffect(() => {
-    if (d)
-      setRecent((prev) =>
-        prev[prev.length - 1]?.ts === d.sampled_at
-          ? prev
-          : [...prev.slice(-59), { ...d, ts: d.sampled_at }],
-      );
-  }, [d]);
-  if (!d)
-    return (
-      <div className={panel}>
-        {live.isLoading ? (
-          "Reading router statistics…"
-        ) : (
-          <button onClick={() => live.refetch()}>
-            Router statistics unavailable · Retry
-          </button>
+function System({ data: d }: { data?: Live }) {
+  return (
+    <Panel title="System health">
+      {Object.entries({
+        CPU: d?.cpu_percent,
+        Memory: d?.memory_percent,
+        "Root disk": d?.disk_percent,
+      }).map(([label, v]) => (
+        <div key={label} className="mb-2">
+          <Reading label={label} value={fmt(v, "%")} />
+          <div className="h-1 rounded bg-muted overflow-hidden">
+            <div
+              className="h-full bg-primary"
+              style={{ width: (v ?? 0) + "%" }}
+            />
+          </div>
+        </div>
+      ))}
+      <Reading label="Temperature" value={fmt(d?.temperature_c, " °C")} />
+      <Reading
+        label="Memory (GiB)"
+        value={
+          d
+            ? fmt(d.memory_used / 2 ** 30) +
+              " / " +
+              fmt(d.memory_total / 2 ** 30)
+            : "—"
+        }
+      />
+      <Reading
+        label="Load · 1 / 5 / 15 min"
+        value={[d?.load_1m, d?.load_5m, d?.load_15m]
+          .map((n) => fmt(n, "", 2))
+          .join(" / ")}
+      />
+      <div className="flex gap-2 flex-wrap mt-2">
+        {Object.entries(d?.cores ?? {}).map(([name, v]) => (
+          <span
+            key={name}
+            className="rounded bg-muted px-2 py-1 text-xs font-mono"
+          >
+            {name} {fmt(v, "%")}
+          </span>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+function Interfaces({ data: d }: { data?: Live }) {
+  return (
+    <Panel title="Interfaces">
+      <p className={muted}>
+        {d?.interfaces_up ?? "—"} up · {d?.interfaces_down ?? "—"} down · Rates
+        in Mbps · Errors and drops are cumulative
+      </p>
+      {d?.traffic?.map((t) => (
+        <div
+          key={t.name}
+          className="border-t mt-3 pt-3 grid grid-cols-2 sm:grid-cols-4 items-center gap-2 text-xs font-mono"
+        >
+          <div className="break-all">
+            <span className={t.up ? "text-success" : "text-warning"}>
+              {t.up ? "● Up" : "○ Down"}
+            </span>{" "}
+            {t.name} {t.name === d.wan && "· WAN"}
+          </div>
+          <div>
+            ↓ {fmt(t.rx, "", 2)} ↑ {fmt(t.tx, "", 2)}
+          </div>
+          <div>
+            {fmt(t.utilization, "%")} of {fmt(t.speed_mbps, " Mbps", 0)}
+          </div>
+          <div>
+            {t.errors ?? "—"} errors · {t.drops ?? "—"} drops
+          </div>
+        </div>
+      ))}
+      <div className="mt-4 border-t pt-3">
+        WireGuard · Handshakes in the last 3 minutes
+        {Object.entries(d?.wireguard ?? {}).map(([name, p]) => (
+          <Reading
+            key={name}
+            label={name}
+            value={p.recent + " / " + p.total + " peers"}
+          />
+        ))}
+        {!Object.keys(d?.wireguard ?? {}).length && (
+          <p className={muted}>{d?.wireguard ? "No peers" : "Unavailable"}</p>
         )}
       </div>
-    );
-  const last = new Date(d.sampled_at * 1000).toLocaleTimeString();
-  const cards = [
-    {
-      name: "CPU usage",
-      value: d.cpu_percent + "%",
-      info: "1 min load · " + d.load_1m,
-      icon: Cpu,
-      percent: d.cpu_percent,
-    },
-    {
-      name: "Memory",
-      value: d.memory_percent + "%",
-      info:
-        (d.memory_used / 2 ** 30).toFixed(1) +
-        " / " +
-        (d.memory_total / 2 ** 30).toFixed(1) +
-        " GiB",
-      icon: MemoryStick,
-      percent: d.memory_percent,
-    },
-    {
-      name: "DHCP devices",
-      value: d.connected_devices ?? "—",
-      info:
-        (d.active_leases ?? "—") +
-        " active · " +
-        (d.static_reservations ?? "—") +
-        " reserved",
-      icon: MonitorSmartphone,
-      path: "/devices",
-    },
-    {
-      name: "Interfaces",
-      value: (d.interfaces_up ?? "—") + " up",
-      info: (d.interfaces_down ?? "—") + " down",
-      icon: Network,
-      path: "/interfaces",
-    },
-  ];
-  const saved = (history.data ?? []).filter(
-    (p) => p.ts < (recent[0]?.ts ?? Infinity),
+    </Panel>
   );
-  // Bound the number of SVG points while retaining outage markers.
-  const stride = Math.max(1, Math.ceil(saved.length / 900));
-  const samples = [
-    ...saved.filter(
-      (p, i) =>
-        i % stride === 0 ||
-        (p.cpu_percent == null && saved[i - 1]?.cpu_percent != null),
-    ),
-    ...recent,
-  ];
+}
+
+const periods = [1, 6, 24, 168, 720];
+function Performance({ data: d }: { data?: Live }) {
+  const [hours, setHours] = useState(1);
+  const [zoom, setZoom] = useState<WindowRange | null>(null);
+  const [cursor, point] = useState<number | null>(null);
+  const [recent, setRecent] = useState<Sample[]>([]);
+  const history = useHistory(hours);
+  const hourly = hours === 720;
+  const comparison = useComparison(hourly);
+  useEffect(() => {
+    if (!d) return;
+    setRecent((rows) => [
+      ...rows.filter((p) => p.ts < d.sampled_at).slice(-119),
+      { ...d, ts: d.sampled_at },
+    ]);
+  }, [d]);
+  const now = Date.now() / 1000;
+  const end = hourly
+    ? Math.floor(now / 3600) * 3600
+    : Math.max(now, d?.sampled_at ?? 0);
+  const range: WindowRange = zoom ?? [end - hours * 3600, end];
+  const rows = selectRange(history.data ?? [], recent, range, hourly);
+  const shared = { rows, range, hourly, cursor, point, zoom: setZoom };
+  const availability = mean(
+    history.data?.length
+      ? history.data.filter((p) => p.ts >= range[0] && p.ts <= range[1])
+      : rows,
+    "wan_available",
+  );
   return (
-    <div className="space-y-4 max-w-[1600px] mx-auto">
-      <div className="flex justify-between items-center gap-2">
-        <div>
-          <h1 className="text-xl font-semibold flex items-center gap-2">
-            <Activity className="text-primary" size={20} />
-            {d.hostname}
-          </h1>
-          <p className={muted + " mt-1"}>
-            {d.version} · {d.uptime}
-          </p>
-        </div>
-        <div className="flex gap-2 items-center sm:block text-right">
-          <p className={live.isError ? "text-warning" : "text-success"}>
-            {live.isError
-              ? "Stale · retrying"
-              : offline
-                ? "Reconnected"
-                : "Live"}
-          </p>
-          <p className={muted}>Updated {last}</p>
-        </div>
-      </div>
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
-        {cards.map((c) => {
-          const content = (
-            <>
-              <div className="flex gap-2 items-center text-sm">
-                <c.icon size={16} className="text-primary" />
-                {c.name}
-              </div>
-              <div className="font-semibold text-2xl my-2 tabular-nums">
-                {c.value}
-              </div>
-              <div className={muted}>{c.info}</div>
-              {c.percent != null && (
-                <div className="bg-muted rounded h-1 mt-3">
-                  <div
-                    className={
-                      "h-full rounded " +
-                      (c.percent > 80 ? "bg-warning" : "bg-primary")
-                    }
-                    style={{ width: c.percent + "%" }}
-                  />
-                </div>
-              )}
-            </>
-          );
-          return c.path ? (
-            <Link
-              key={c.name}
-              className={panel + " hover:border-primary"}
-              to={c.path}
-            >
-              {content}
-            </Link>
-          ) : (
-            <div key={c.name} className={panel}>
-              {content}
-            </div>
-          );
-        })}
-      </div>
-      <div className="flex justify-between items-center">
-        <h2 className="font-semibold">Performance</h2>
-        <div className="flex text-xs">
-          {[1, 6, 24, 168].map((h) => (
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="font-display font-semibold mr-auto">Performance</h2>
+        <div className="flex bg-muted p-1 rounded-lg">
+          {periods.map((h, i) => (
             <button
               key={h}
-              aria-pressed={h === hours}
               className={
-                "rounded px-3 py-1.5 " +
-                (h === hours
-                  ? "text-primary bg-primary/10"
-                  : "text-muted-foreground")
+                button + (h === hours ? " bg-card shadow-sm text-primary" : "")
               }
-              onClick={() => setHours(h)}
+              aria-pressed={h === hours}
+              onClick={() => {
+                setHours(h);
+                setZoom(null);
+              }}
             >
-              {h === 168 ? "7d" : h + "h"}
+              {["1h", "6h", "24h", "7d", "30d"][i]}
             </button>
           ))}
         </div>
+        <button
+          className={button}
+          disabled={range[1] - range[0] < (hourly ? 14400 : 120)}
+          onClick={() => setZoom([(range[0] + range[1]) / 2, range[1]])}
+        >
+          <ZoomIn size={15} />
+          Zoom in
+        </button>
+        {zoom && (
+          <button className={button} onClick={() => setZoom(null)}>
+            Reset zoom
+          </button>
+        )}
+        <button
+          className={button}
+          disabled={!rows.length}
+          onClick={() => exportRows(rows)}
+        >
+          <Download size={15} />
+          CSV
+        </button>
       </div>
-      {history.isError && (
-        <p className="text-warning text-sm">
-          History unavailable · showing recent samples
-        </p>
+      <div className={muted}>
+        {history.isError
+          ? "History unavailable. "
+          : history.isLoading
+            ? "Loading history… "
+            : d && !d.history_enabled
+              ? "History disabled · Session readings only. "
+              : ""}
+        {hourly
+          ? "Completed hourly averages"
+          : "Drag across either chart to zoom"}{" "}
+        · {rows.length.toLocaleString()} points
+      </div>
+      {hourly && (
+        <Panel title="30-day averages · Current / previous period">
+          {comparison.data ? (
+            <div className="grid sm:grid-cols-3 gap-4">
+              {(
+                [
+                  "download_mbps",
+                  "upload_mbps",
+                  "cpu_percent",
+                  "memory_percent",
+                  "connections",
+                  "count",
+                ] as const
+              ).map((k, i) => (
+                <div key={k}>
+                  <div className={muted}>
+                    {
+                      [
+                        "Download (Mbps)",
+                        "Upload (Mbps)",
+                        "CPU (%)",
+                        "Memory (%)",
+                        "Connections",
+                        "Samples",
+                      ][i]
+                    }
+                  </div>
+                  {[comparison.data.current, comparison.data.previous]
+                    .map((p) => fmt(p[k], "", i >= 4 ? 0 : 2))
+                    .join(" / ")}
+                </div>
+              ))}
+            </div>
+          ) : comparison.isError ? (
+            "Comparison unavailable"
+          ) : (
+            "Loading…"
+          )}
+        </Panel>
       )}
       <div className="grid xl:grid-cols-2 gap-4">
-        <div className={panel}>
-          <h3 className="font-medium">WAN · {d.wan ?? "No default route"}</h3>
-          <p className="text-sm my-1">
-            <span className="text-primary">↓ {rate(d.download_mbps)}</span>　
-            <span className="text-warning">↑ {rate(d.upload_mbps)}</span> Mbps
-          </p>
-          <Trend stride={stride} samples={samples} traffic />
-        </div>
-        <div className={panel}>
-          <h3 className="font-medium">System utilization</h3>
-          <p className="text-sm my-1 text-muted-foreground">
-            Load averages · {d.load_1m} / {d.load_5m} / {d.load_15m}
-          </p>
-          <Trend stride={stride} samples={samples} />
-        </div>
+        <Timeline
+          {...shared}
+          title="WAN traffic"
+          unit="Mbps"
+          traces={[
+            { key: "download_mbps", label: "Download", color: "#0ea5e9" },
+            { key: "upload_mbps", label: "Upload", color: "#9064ee" },
+          ]}
+        />
+        <Timeline
+          {...shared}
+          title="System utilization"
+          fixed={100}
+          unit="%"
+          traces={[
+            { key: "cpu_percent", label: "CPU", color: "#14b8a6" },
+            { key: "memory_percent", label: "Memory", color: "#f59e0b" },
+          ]}
+        />
       </div>
-      <section className={panel}>
-        <div className="flex justify-between items-center">
-          <h2 className="font-medium">Interface traffic</h2>
-          <span className={muted}>Mbps</span>
-        </div>
-        {d.traffic.map((t) => (
-          <Link
-            className="grid grid-cols-3 py-2 border-t mt-2 text-sm tabular-nums hover:bg-muted"
-            key={t.name}
-            to={"/interfaces/" + encodeURIComponent(t.name)}
-          >
-            <span className="break-all">
-              <span className={t.up ? "text-success" : "text-destructive"}>
-                {t.up ? "●" : "○"}
-              </span>{" "}
-              {t.name}
-            </span>
-            <span className="text-primary text-right">↓ {rate(t.rx)}</span>
-            <span className="text-warning text-right">↑ {rate(t.tx)}</span>
+      <Widgets
+        items={{
+          "Internet health": (
+            <Panel title="Internet health">
+              <p className={muted}>
+                {!d
+                  ? "Waiting for router"
+                  : !d.probe_enabled
+                    ? "WAN probe not configured"
+                    : d.wan_available == null
+                      ? "Probe unavailable"
+                      : d.wan_available
+                        ? "Probe responding"
+                        : "Probe failed"}
+                {d?.probed_at &&
+                  " · " + new Date(d.probed_at * 1000).toLocaleTimeString()}
+              </p>
+              <Reading
+                label="Availability · selected range"
+                value={
+                  availability == null ? "—" : fmt(availability * 100, "%")
+                }
+              />
+              <Reading label="Latency" value={fmt(d?.latency_ms, " ms")} />
+              <Reading label="Jitter" value={fmt(d?.jitter_ms, " ms")} />
+              <Reading label="Packet loss" value={fmt(d?.loss_percent, "%")} />
+              <Reading
+                label="Router SSH response"
+                value={fmt(d?.router_latency_ms, " ms")}
+              />
+            </Panel>
+          ),
+          "System health": <System data={d} />,
+          "Top consumers": <TopTalkers />,
+          Alerts: <Alerts enabled={d?.history_enabled} />,
+          Interfaces: <Interfaces data={d} />,
+          "Recent events": <RecentEvents />,
+          Firewall: <FirewallFeed />,
+        }}
+      />
+    </>
+  );
+}
+function Alerts({ enabled }: { enabled?: boolean }) {
+  const inbox = useInbox();
+  return (
+    <Panel title="Active alerts">
+      {enabled === false && (
+        <p className={muted}>
+          Monitoring disabled · Showing last recorded state
+        </p>
+      )}
+      {inbox.data?.active.map((m) => (
+        <p className="py-2 text-warning" key={m}>
+          {m}
+        </p>
+      ))}
+      {!inbox.data?.active.length &&
+        (inbox.isError
+          ? "Alerts unavailable"
+          : inbox.data
+            ? "No active alerts"
+            : "Loading…")}
+    </Panel>
+  );
+}
+function RecentEvents() {
+  const inbox = useInbox();
+  return (
+    <Panel title="Recent events">
+      {inbox.data ? (
+        <Events rows={inbox.data.events.slice(0, 5)} />
+      ) : inbox.isError ? (
+        "Events unavailable"
+      ) : (
+        "Loading…"
+      )}
+    </Panel>
+  );
+}
+export default function Dashboard() {
+  const live = useLive();
+  const d = live.data;
+  const pending = usePendingStore((s) => s.tokens.length);
+  const inbox = useInbox();
+  const [now, tick] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => tick(Date.now()), 5000);
+    return () => clearInterval(timer);
+  }, []);
+  const stale = live.isError || (!!d && now / 1000 - d.sampled_at > 20);
+  const issues = [
+    stale ? "Router readings unavailable" : null,
+    d && !d.wan ? "WAN interface unknown" : null,
+    d?.wan_available === false ? "WAN probe failed" : null,
+    ...(inbox.data?.active ?? []),
+  ].filter(Boolean);
+  const cards = [
+    {
+      name: "WAN download",
+      icon: ArrowDownLeft,
+      value: fmt(d?.download_mbps, "", 2),
+      color: "text-sky-500",
+      detail: d?.wan ?? "WAN",
+    },
+    {
+      name: "WAN upload",
+      icon: ArrowUpRight,
+      value: fmt(d?.upload_mbps, "", 2),
+      color: "text-violet-500",
+      detail: d?.wan ?? "WAN",
+    },
+    {
+      name: "DHCP devices",
+      icon: MonitorSmartphone,
+      value: d?.connected_devices ?? "—",
+      color: "text-teal-500",
+      detail: (
+        <>
+          <Link to="/devices?filter=Active">
+            {d?.active_leases ?? "—"} active
+          </Link>{" "}
+          ·{" "}
+          <Link to="/devices?filter=Reserved">
+            {d?.static_reservations ?? "—"} reserved
           </Link>
-        ))}
-      </section>
-      <div className="grid lg:grid-cols-2 gap-4">
-        <TopTalkers />
-        <section className={panel}>
-          <h2 className="font-medium mb-2">Network health</h2>
-          {Object.entries({
-            "Last successful sample": last,
-            "SSH response":
-              d.router_latency_ms == null ? "—" : d.router_latency_ms + " ms",
-            "Traffic source": d.wan ?? "Unavailable",
-          }).map(([k, v]) => (
-            <div key={k} className="flex justify-between py-3 text-sm border-b">
-              <span className="text-muted-foreground">{k}</span>
-              {v}
+        </>
+      ),
+      path: "/devices",
+    },
+    {
+      name: "Connections",
+      icon: Network,
+      value: d?.connections?.toLocaleString() ?? "—",
+      color: "text-amber-500",
+      detail: "Tracked sessions",
+      path: "/connections",
+    },
+  ];
+  return (
+    <div className="space-y-4">
+      <header className="flex flex-wrap gap-3 items-center justify-between">
+        <div>
+          <h1 className="flex gap-2 items-center text-xl font-display font-semibold break-all">
+            <Router className="text-primary shrink-0" />
+            {d?.hostname || "Dashboard"}
+            <span
+              className={
+                "shrink-0 text-xs px-2 py-1 rounded-full " +
+                (stale ? "bg-warning/10 text-warning" : "bg-muted text-primary")
+              }
+            >
+              {stale
+                ? d
+                  ? "Stale"
+                  : "Offline"
+                : d
+                  ? "Connected"
+                  : "Connecting"}
+            </span>
+          </h1>
+          <p className={muted + " mt-1"}>
+            {d?.version} {d && " · " + d.uptime + " · "}
+            {pending} pending changes
+          </p>
+        </div>
+        <div className={muted}>
+          Last successful update ·{" "}
+          {d ? new Date(d.sampled_at * 1000).toLocaleString() : "—"}
+          {stale && (
+            <button
+              className={button + " text-primary"}
+              onClick={() => live.refetch()}
+            >
+              Retry
+            </button>
+          )}
+        </div>
+      </header>
+      {issues.length > 0 && (
+        <div
+          role="alert"
+          className="rounded-lg bg-warning/10 text-warning p-3 text-sm"
+        >
+          {Array.from(new Set(issues)).join(" · ")}
+        </div>
+      )}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {cards.map((c) => (
+          <section
+            className="border bg-card rounded-xl p-3 sm:p-4 min-w-0"
+            key={c.name}
+          >
+            <div className="flex gap-1.5 items-center text-xs sm:text-sm">
+              <c.icon size={17} className={c.color} />
+              {c.path ? <Link to={c.path}>{c.name}</Link> : c.name}
             </div>
-          ))}
-          <div className="flex gap-4 text-sm text-primary mt-4">
-            <Link to="/devices?filter=Active">Active leases →</Link>
-            <Link to="/devices?filter=Reserved">Reservations →</Link>
-          </div>
-        </section>
+            <div className="font-display font-semibold text-xl sm:text-2xl my-2 tabular-nums break-all">
+              {c.value} {!c.path && <span className={muted}>Mbps</span>}
+            </div>
+            <div className={muted}>{c.detail}</div>
+          </section>
+        ))}
       </div>
-      <FirewallFeed />
+      <Performance data={d} />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import Notifications from "../dashboard/Notifications";
 import { useReachable } from "../../hooks/useVyos";
 import { useAuthStore } from "../../store/auth";
 import { useThemeStore } from "../../store/theme";
@@ -10,7 +11,7 @@ export default function Topbar() {
   const { theme, toggle } = useThemeStore();
 
   return (
-    <header className="flex h-12 items-center justify-between border-b border-border bg-card px-5 shrink-0">
+    <header className="flex h-12 items-center justify-between border-b border-border bg-card px-2 sm:px-5 shrink-0">
       {/* Left side — placeholder for breadcrumbs */}
       <div />
 
@@ -36,12 +37,13 @@ export default function Topbar() {
 
         {/* Username */}
         {username && (
-          <div className="flex items-center gap-1.5 text-2xs font-mono text-muted-foreground">
+          <div className="hidden sm:flex items-center gap-1.5 text-2xs font-mono text-muted-foreground">
             <User className="h-3 w-3" />
             {username}
           </div>
         )}
 
+        <Notifications />
         {/* Divider */}
         <div className="h-4 w-px bg-border" />
 

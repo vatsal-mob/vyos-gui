@@ -14,8 +14,8 @@ A self-hosted web interface for [VyOS](https://vyos.io/) Community Edition. Mana
 
 | Section | Capabilities |
 |---|---|
-| **Dashboard** | Live WAN and interface rates, system history, router response time, uptime |
-| **Devices** | Search, sort and filter active leases and static reservations by MAC |
+| **Dashboard** | WAN and system health, interface counters, synchronized charts, CSV export, 30-day comparisons and alerts |
+| **Devices** | Device profiles, observed connectivity, lease and VLAN details, saved filters, CSV and reservation review |
 | **Homepage** | Anonymous resource, WAN, interface and DHCP totals |
 | **Interfaces** | List all interfaces, view/edit IPs, enable/disable, link state |
 | **Routing** | Static routes CRUD, full routing table (RIB) viewer |
@@ -143,27 +143,114 @@ pytest tests/
 | `VYOS_API_URL` | VyOS HTTPS base URL | `https://10.10.10.1` |
 | `VYOS_TLS_VERIFY` | Verify TLS cert | `false` |
 | `WAN_INTERFACE` | Override the lowest-metric IPv4 default route interface | automatic |
+| `WAN_PROBE_TARGET` | Optional IPv4 address for the history collector to ping from VyOS | blank (disabled) |
 | `HISTORY_ENABLED` | Sample the configured router every minute, even with no browser open | false in code, true in example |
 | `TIMED_COMMIT_BUILD` | Reserved for verified VyOS builds. Leave empty. No live builds are approved. | empty |
 | `SCHEDULED_BACKUPS` | Capture the default router daily and retain 30 scheduled snapshots | `false` |
 | `AUDIT_RETENTION_DAYS` | Days to retain audit events | `180` |
-| `HISTORY_PATH` | SQLite file for history, audit events and encrypted snapshots, relative to the backend working directory | `data/metrics.sqlite3` |
+| `DEVICE_HISTORY_ENABLED` | Record reachable IPv4 neighbours and alert on new MACs when history is enabled | false |
+| `DEVICE_FLOW_ENABLED` | Collect matching outbound flow snapshots with device history | false |
+| `HISTORY_PATH` | SQLite file for history, device profiles, notifications, audit events and encrypted snapshots, relative to the backend working directory | `data/metrics.sqlite3` |
 | `METRICS_ENABLED` | Allow anonymous Homepage metrics | `true` |
 | `CORS_ORIGINS` | JSON array of allowed CORS origins | `["http://localhost:3000"]` |
 
 ## Monitoring and history
 
 The dashboard reads authenticated `/api/metrics/live` every five seconds and
-`/api/dhcp/devices` every 30 seconds while visible. Devices lists unique MACs
-with their active leases and reservations. These records do not prove a
-device is online. Use the DHCP page to manage reservations.
+`/api/dhcp/devices` every 30 seconds while visible. The dashboard and Homepage
+count distinct MACs across leases and reservations. The authenticated Devices
+page uses `/api/dhcp/inventory` and also includes saved profiles and observed
+devices without DHCP records. Its total can be higher.
 
-Run one backend worker for the history collector. The SQLite database keeps
-seven days of aggregates for the configured router, without device identities.
-Mount the data directory on persistent storage. Login overrides for a different
-router get live data only. The authenticated `/api/metrics/history?hours=24`
-endpoint accepts 1, 6, 24 or 168 hours. Timestamps are Unix seconds. Missing
-samples represent gaps. Collection operates independently of the public endpoint.
+### Device inventory
+
+Deploy the frontend and backend from the same commit. Existing installations
+can use profiles and reservation review without enabling device history.
+
+Select a device to edit its alias, group or icon. These profiles persist in
+SQLite per router and MAC address. Editing a profile leaves router configuration
+unchanged. **Save filter** stores the current search, status and sorting in this
+browser under the signed-in username. **CSV** exports just the matching rows.
+
+For an active lease, choose **Stage reservation** in the drawer and inspect the
+IP and MAC under **Review changes**. The API checks for one matching subnet and
+rejects conflicting reservations within that subnet. Discard unwanted edits or
+use the existing reviewed apply workflow.
+
+- **Observed** means VyOS reported a reachable IPv4 neighbour in the last
+  successful sample, at most 125 seconds old. A lease, static mapping or missing
+  neighbour cannot establish whether a device is currently online. The drawer
+  shows VLAN IDs only when reported by the router.
+- Set `HISTORY_ENABLED=true` and `DEVICE_HISTORY_ENABLED=true` and recreate the
+  backend to enable minute observations for the configured router. The first
+  successful sample establishes a baseline. Later first sightings create inbox
+  notifications. Rotating MACs can appear as new devices.
+- Set `DEVICE_FLOW_ENABLED=true` as well to sample an existing VyOS flow table.
+  The collector matches outbound rows by source MAC, IP and ingress interface.
+  The drawer groups samples by UTC day and shows the largest snapshot and sample
+  count. Overlapping flows, missing devices and incomplete direction coverage
+  prevent reliable daily totals. The GUI never enables router flow accounting.
+- The collector prunes observation changes and flow snapshots after seven days.
+  The drawer lists the most recent 100 changes. Profiles, first and last sightings
+  and last observed addresses persist in the database. Disabling collection
+  stops new observations and pruning. Protect the SQLite file, its backups and
+  CSV exports because they can contain device identifiers.
+
+MAC vendor lookup runs offline against the bundled IEEE prefix index. Locally
+administered MACs have no vendor attribution. To refresh the index from a local
+Debian `ieee-data` installation, run `python3 scripts/update-device-vendors.py`
+from the repository root and rebuild the backend.
+
+### Reading the dashboard
+
+The header shows the last successful reading. A failed refresh or a reading older
+than 20 seconds marks cached data stale. Missing values appear as dashes or gaps.
+The first rate and per-core CPU readings need two samples. Interface utilization
+uses the busier direction divided by the reported link speed. Error and drop
+counters combine both directions since the router last reset the counters.
+Disk usage covers the root filesystem. Temperature shows the hottest available
+thermal zone. WireGuard counts peers with a handshake in the last three minutes.
+An idle peer can go longer between handshakes.
+
+Top consumers ranks source IPs by active connection count or by original-direction
+bytes reported for those connections. Some VyOS tables omit byte counters.
+Use **Customize** to move, hide or widen operations widgets in the current browser.
+
+### History and comparisons
+
+Enable `HISTORY_ENABLED` and mount the data directory on persistent storage.
+One collector samples the configured router every minute. Login overrides for
+a different router get live data only. The authenticated endpoint
+`/api/metrics/history?hours=24` accepts 1, 6, 24 and 168 hours of minute readings,
+or 720 hours of completed hourly averages. SQLite retains minute samples for
+seven days, hourly summaries for 90 days and daily summaries for 365 days.
+Summaries accumulate after upgrade. Each metric is weighted by its available
+readings. Missing observations contribute no weight.
+
+Choose a range, then drag on either chart to zoom both charts or use **Zoom in**.
+**CSV** exports the selected window with UTC timestamps. Short ranges include
+recent browser readings since the latest stored sample. The 30-day view also
+compares two consecutive 30-day periods ending at the last complete UTC hour
+via `/api/metrics/comparison`. Sample counts help identify partial periods.
+
+### WAN checks and notifications
+
+To enable WAN checks, set `WAN_PROBE_TARGET` to one IPv4 address you have
+permission to monitor and restart the backend with history enabled. Each minute
+the collector asks VyOS to send five ICMP echoes using its routing table.
+`WAN_INTERFACE` selects traffic counters. It does not bind the probe to a link.
+Availability measures the fraction of observed checks with at least one reply.
+Latency is mean round-trip time and jitter is the reported round-trip deviation.
+A blocked target can produce complete loss even when other destinations work.
+Leave the target blank to disable probes. SSH response time is measured separately.
+
+Open the bell to filter events, mark notifications read or change thresholds.
+Limits and read status are shared per router. Each minute the collector evaluates
+CPU, memory, disk, temperature, latency, jitter and packet loss. The inbox records
+alert transitions, recoveries, interface changes, changes to WireGuard handshake
+counts and configuration outcomes. It displays the latest 100 events and retains
+500 per router. Configuration events can still arrive when sampling is disabled.
+Detailed readings, notifications, limits and history require authentication.
 
 ## Homepage widget
 

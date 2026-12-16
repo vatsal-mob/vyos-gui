@@ -23,6 +23,10 @@ from VyOS GUI. No separate Glances installation or GUI session is required.
 **Anonymous reads are enabled by default.** Restrict access to trusted networks.
 Set `METRICS_ENABLED=false` and recreate the backend to disable this route.
 Authenticated dashboard and history collection operate independently.
+Homepage requests never trigger WAN probes. The dashboard keeps probe results,
+per-core CPU, thermal sensors, interface counters, WireGuard status, connection
+counts, comparisons and notifications private. The anonymous mappings below
+remain unchanged.
 
 ## Metric reference
 
@@ -53,6 +57,9 @@ The endpoint returns a flat JSON object. Use the exact field names below in
 A device with both a lease and a reservation counts once in the total. For
 example, 16 active leases and 6 reservations with 4 shared MACs give 18
 devices. These counts describe DHCP records and cannot confirm current presence.
+The Devices page can also include saved profiles and observed neighbours without
+leases. Profiles, MACs, addresses, observation times and per-device traffic stay
+behind authentication. The Homepage total excludes those additional records.
 
 ## Troubleshooting
 

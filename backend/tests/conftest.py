@@ -17,4 +17,6 @@ def isolate_storage(tmp_path, monkeypatch):
 
     monkeypatch.setattr(settings, "history_path", str(tmp_path / "metrics.sqlite3"))
     monkeypatch.setattr(settings, "history_enabled", False)
+    monkeypatch.setattr(settings, "device_history_enabled", False)
+    monkeypatch.setattr(settings, "device_flow_enabled", False)
     monkeypatch.setattr(settings, "scheduled_backups", False)

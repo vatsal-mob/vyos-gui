@@ -1,12 +1,20 @@
 """DHCP pools and leases."""
+import asyncio
 import logging
+import re
+from ipaddress import IPv4Address, IPv4Network
+from time import time
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from core import devices as inventory
+from core.config import settings
 from core.dependencies import get_vyos_client, staging
+from routers import metrics
 from routers.metrics import Monitor, selected
 from vyos.client import VyOSClient
+from vyos.inventory import MAC
 from vyos.models import DHCPPool, DHCPLease, DHCPStaticMapping
 
 router = APIRouter(prefix="/api/dhcp", tags=["dhcp"])
@@ -200,7 +208,25 @@ async def create_static_mapping(
     subnets = pool_data.get("subnet", {}) if isinstance(pool_data, dict) else {}
     if not subnets:
         raise HTTPException(status_code=404, detail=f"Pool {mapping.pool!r} has no subnets")
-    subnet_cidr = next(iter(subnets))
+    valid_name = re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}", mapping.name)
+    if not MAC.fullmatch(mapping.mac.lower()) or not valid_name:
+        raise HTTPException(422, "Invalid MAC address or mapping name")
+    try:
+        address = IPv4Address(mapping.ip)
+        matches = [cidr for cidr in subnets if address in IPv4Network(cidr)]
+    except ValueError as exc:
+        raise HTTPException(422, "Invalid address or DHCP subnet") from exc
+    if len(matches) != 1:
+        raise HTTPException(422, "Address must match exactly one subnet in this pool")
+    subnet_cidr = matches[0]
+    network = IPv4Network(subnet_cidr)
+    if address in (network.network_address, network.broadcast_address):
+        raise HTTPException(422, "Choose a usable host address")
+    for name, existing in subnets[subnet_cidr].get("static-mapping", {}).items():
+        mac = existing.get("mac-address") or existing.get("mac", "")
+        if (name == mapping.name or mapping.ip == existing.get("ip-address")
+                or mac.lower() == mapping.mac.lower()):
+            raise HTTPException(409, "Reservation name, address or MAC already exists in this subnet")
 
     base = [
         "service", "dhcp-server", "shared-network-name", mapping.pool,
@@ -266,3 +292,31 @@ async def devices(monitor: Monitor = Depends(selected)):
     if result is None:
         raise HTTPException(503, "DHCP inventory unavailable")
     return result
+
+
+@router.get("/inventory")
+async def device_inventory(monitor: Monitor = Depends(selected),
+                           client: VyOSClient = Depends(get_vyos_client)) -> dict:
+    current = await monitor.inventory()
+    enabled = monitor is metrics.default and settings.history_enabled and settings.device_history_enabled
+    result = await asyncio.to_thread(inventory.listing, client.router, current or [], int(time()), enabled)
+    return dict(result, enabled=enabled, dhcp_available=current is not None,
+                flow_enabled=enabled and settings.device_flow_enabled)
+
+
+def device_mac(mac: str) -> str:
+    if not MAC.fullmatch(mac.lower()):
+        raise HTTPException(422, "Invalid device MAC")
+    return mac.lower()
+
+
+@router.put("/inventory/{mac}")
+def update_device(profile: inventory.Profile, mac: str = Depends(device_mac),
+                  client: VyOSClient = Depends(get_vyos_client)) -> inventory.Profile:
+    return inventory.save(client.router, mac, profile)
+
+
+@router.get("/inventory/{mac}")
+def device_detail(mac: str = Depends(device_mac),
+                  client: VyOSClient = Depends(get_vyos_client)) -> dict:
+    return inventory.detail(client.router, mac, int(time()))

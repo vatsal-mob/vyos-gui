@@ -473,3 +473,66 @@ async def test_single_recorder_failover(monkeypatch):
     assert await asyncio.wait_for(started.get(), 2) is second
     second.cancel()
     await asyncio.gather(second, return_exceptions=True)
+
+
+def test_operations_auth_and_limits(client, session_cookie):
+    for method, path in [("get", "comparison"), ("get", "notifications"),
+                         ("put", "thresholds"), ("post", "notifications/read?through=2")]:
+        assert client.request(method, "/api/metrics/" + path, json={}).status_code == 401
+    path = "/api/metrics/thresholds"
+    assert client.put(path, json={"cpu_percent": 101}, cookies=session_cookie).status_code == 422
+    result = client.put(path, json={"cpu_percent": 72}, cookies=session_cookie)
+    assert result.json()["limits"]["cpu_percent"] == 72
+
+
+@pytest.mark.asyncio
+async def test_wan_only_probed_by_enabled_recorder(metrics_ssh, monkeypatch):
+    from ipaddress import IPv4Address
+    from routers import metrics
+
+    monkeypatch.setattr(settings, "history_enabled", True)
+    monkeypatch.setattr(settings, "wan_probe_target", "")
+    await metrics.record_once()
+    assert metrics_ssh.call_count == 3
+    monkeypatch.setattr(settings, "wan_probe_target", IPv4Address("192.0.2.1"))
+    metrics_ssh.side_effect = lambda command, timeout: "100% packet loss"
+    await metrics.record_once()
+    assert metrics_ssh.call_count == 4
+    live = await metrics.live(metrics.default)
+    assert live["wan_available"] is False
+    assert "wan_available" not in (await metrics.glances()).model_dump()
+    assert metrics_ssh.call_count == 4
+
+
+def test_device_profiles(client, session_cookie, metrics_ssh):
+    url = "/api/dhcp/inventory"
+    path = url + "/aa:bb:cc:dd:ee:01"
+    assert client.get(url).status_code == 401
+    assert client.get(path).status_code == 401
+    assert client.put(path, json={}).status_code == 401
+    assert client.put(path, json={"icon": "bad"}, cookies=session_cookie).status_code == 422
+    assert client.put(path, json={"alias": "Office"}, cookies=session_cookie).status_code == 200
+    data = client.get(url, cookies=session_cookie).json()
+    assert len(data["items"]) == 3 and not data["fresh"]
+    assert data["items"][0]["profile"]["alias"] == "Office"
+    assert client.get(path, cookies=session_cookie).json() == {"events": [], "samples": []}
+    assert "Office" not in client.get("/api/metrics/glances").text
+
+
+def test_reviewed_reservation_targets_matching_subnet(client, session_cookie):
+    from core.snapshots import unseal
+    from vyos.client import VyOSClient
+
+    mapping = {"pool": "LAN", "ip": "192.0.2.40", "mac": "02:00:00:00:00:01", "name": "lab"}
+    path = "/api/stage/dhcp/static-mapping"
+    subnets = {"192.0.3.0/24": {}, "192.0.2.0/24": {}}
+    with patch.object(VyOSClient, "retrieve", return_value={"LAN": {"subnet": subnets}}):
+        result = client.post(path, json=mapping, cookies=session_cookie)
+        assert result.status_code == 200
+        commands = [unseal("10.10.10.1:22", token) for token in result.json()["staged"]]
+        assert len(commands) == 2
+        assert all("192.0.2.0/24" in c["path"] for c in commands)
+        subnets["192.0.2.0/24"]["static-mapping"] = {"other": {"ip-address": mapping["ip"]}}
+        assert client.post(path, json=mapping, cookies=session_cookie).status_code == 409
+        subnets["192.0.2.0/25"] = {}
+        assert client.post(path, json=mapping, cookies=session_cookie).status_code == 422

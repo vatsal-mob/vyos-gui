@@ -15,12 +15,28 @@ export type Device = {
 };
 export type Sample = {
   ts: number;
-  cpu_percent: number;
-  memory_percent: number;
-  download_mbps: number | null;
-  upload_mbps: number | null;
+  reachable?: boolean | number;
+  connected_devices?: number | null;
+  connections?: number | null;
+  wan_available?: boolean | number | null;
+  jitter_ms?: number | null;
+  latency_ms?: number | null;
+  loss_percent?: number | null;
+  disk_percent?: number | null;
+  temperature_c?: number | null;
+  count?: number;
+  counts?: Record<string, number>;
+  cpu_percent?: number;
+  memory_percent?: number;
+  download_mbps?: number | null;
+  upload_mbps?: number | null;
 };
-export type Live = Sample & {
+export type Live = Omit<Sample, "ts"> & {
+  history_enabled: boolean;
+  probe_enabled: boolean;
+  probed_at?: number;
+  cores: Record<string, number | null>;
+  wireguard: Record<string, { recent: number; total: number }> | null;
   hostname: string;
   version: string;
   uptime: string;
@@ -40,6 +56,10 @@ export type Live = Sample & {
   traffic: {
     name: string;
     up: boolean;
+    speed_mbps?: number | null;
+    utilization?: number | null;
+    errors?: number;
+    drops?: number;
     rx: number | null;
     tx: number | null;
   }[];
@@ -58,3 +78,31 @@ export const useDevices = () => usePoll<Device[]>("dhcp/devices", 30000);
 export const useLive = () => usePoll<Live>("metrics/live", 5000);
 export const useHistory = (hours: number) =>
   usePoll<Sample[]>("metrics/history?hours=" + hours, 60000);
+
+export type Notice = {
+  id: number;
+  category: string;
+  message: string;
+  ts: number;
+  seen: number;
+};
+export type Inbox = {
+  active: string[];
+  events: Notice[];
+  unread: number;
+  limits: Record<string, number>;
+};
+export const useInbox = () => usePoll<Inbox>("metrics/notifications", 30000);
+export const useComparison = (enabled: boolean) =>
+  useQuery({
+    queryKey: ["metrics", "comparison"],
+    queryFn: async () =>
+      (
+        await api.get<{ current: Partial<Sample>; previous: Partial<Sample> }>(
+          "/metrics/comparison",
+        )
+      ).data,
+    enabled,
+    refetchInterval: 60000,
+    retry: false,
+  });

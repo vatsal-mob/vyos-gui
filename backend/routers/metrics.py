@@ -8,7 +8,9 @@ from hashlib import sha256
 from typing import Literal
 import logging
 from core.dependencies import get_vyos_client
-from core.history import samples
+from core.history import DAY, aggregate, samples
+from core import devices, notifications
+from vyos.telemetry import core_load, probe_result
 from fastapi import Depends
 from vyos.client import VyOSClient
 
@@ -21,6 +23,7 @@ from vyos.ssh_client import VyOSSSHClient
 
 router = APIRouter(prefix="/api/metrics", tags=["metrics"])
 CACHE_SECONDS = 15
+PROBE_FIELDS = ("wan_available", "latency_ms", "loss_percent", "jitter_ms")
 
 
 class Metrics(BaseModel):
@@ -91,10 +94,17 @@ class Monitor:
         links = raw.pop("links")
         wan = settings.wan_interface or raw["wan"]
         previous, last = self.baseline.get("sample", ({}, 0))
+        ticks = raw.pop("core_ticks", {})
+        raw["cores"] = core_load(self.baseline.get("ticks", {}), ticks)
+        self.baseline["ticks"] = ticks
+        speeds, ports = raw.pop("speeds", {}), raw.pop("ports", {})
         traffic = []
         for name, up in links.items():
             rx, tx = rates(previous.get(name), counters.get(name), now - last)
-            traffic.append(dict(name=name, up=up, rx=rx, tx=tx))
+            speed = speeds.get(name)
+            utilization = round(max(rx, tx)*100/speed, 2) if speed and rx is not None else None
+            traffic.append(dict(name=name, up=up, rx=rx, tx=tx, speed_mbps=speed,
+                                utilization=utilization, **ports.get(name, {})))
         self.baseline["sample"] = (counters, now)
         edge = next((item for item in traffic if item["name"] == wan), {})
         raw.update(wan=wan, traffic=traffic, sampled_at=time(), reachable=True,
@@ -145,15 +155,48 @@ async def glances() -> Metrics:
 
 @router.get("/live")
 async def live(monitor: Monitor = Depends(selected)):
-    return await monitor.read()
+    data = await monitor.read()
+    enabled = monitor is default and settings.history_enabled
+    if enabled and settings.wan_probe_target:
+        latest = await asyncio.to_thread(samples, router_id(), int(time()), 125)
+        if latest and latest[-1].get("wan_available") is not None:
+            data.update({key: latest[-1].get(key) for key in PROBE_FIELDS})
+            data["probed_at"] = latest[-1]["ts"]
+    return dict(data, history_enabled=enabled, probe_enabled=bool(enabled and settings.wan_probe_target))
 
 
 @router.get("/history")
-async def history(hours: Literal["1", "6", "24", "168"] = "1",
+async def history(hours: Literal["1", "6", "24", "168", "720"] = "1",
                   monitor: Monitor = Depends(selected)):
     if monitor is not default or not settings.history_enabled:
         return []
     return await asyncio.to_thread(samples, router_id(), int(time()), int(hours)*3600)
+
+
+@router.get("/comparison")
+async def comparison(monitor: Monitor = Depends(selected)) -> dict:
+    if monitor is not default or not settings.history_enabled:
+        return {"current": {}, "previous": {}}
+    now = int(time())
+    rows = await asyncio.to_thread(samples, router_id(), now, 60 * DAY)
+    split = now - now % 3600 - 30 * DAY
+    return {"current": aggregate([r for r in rows if r["ts"] >= split]),
+            "previous": aggregate([r for r in rows if r["ts"] < split])}
+
+
+@router.get("/notifications")
+def inbox(client: VyOSClient = Depends(get_vyos_client)) -> dict:
+    return notifications.feed(client.router)
+
+
+@router.put("/thresholds")
+def thresholds(limits: notifications.Thresholds, client: VyOSClient = Depends(get_vyos_client)) -> dict:
+    return notifications.feed(client.router, limits=limits)
+
+
+@router.post("/notifications/read")
+def mark_read(through: int, client: VyOSClient = Depends(get_vyos_client)) -> dict:
+    return notifications.feed(client.router, through=through)
 
 
 def router_id():
@@ -174,15 +217,55 @@ async def recorder() -> None:
         await record_samples()
 
 
+async def record_once() -> None:
+    try:
+        data = await default.read()
+    except HTTPException:
+        data = {"reachable": False}
+    if data["reachable"]:
+        probe = {}
+        if settings.wan_probe_target:
+            try:
+                raw = await asyncio.to_thread(default.ssh._exec,
+                    f"LC_ALL=C ping -n -c 5 -W 1 -w 8 {settings.wan_probe_target}", timeout=10)
+                probe = probe_result(raw)
+            except Exception:
+                logging.warning("WAN probe unavailable")
+        data.update(probe)
+        point = Metrics(**data).model_dump()
+        for key in ("connections", "disk_percent", "temperature_c", *PROBE_FIELDS):
+            point[key] = data.get(key)
+    else:
+        point = data
+    await asyncio.to_thread(samples, router_id(), int(time()), 0, point)
+    await asyncio.to_thread(notifications.observe, router_id(), data)
+    if settings.device_history_enabled:
+        await record_devices(data["reachable"])
+
+
+async def record_devices(reachable: bool) -> None:
+    observed = None
+    traffic = {}
+    if reachable:
+        try:
+            raw = await asyncio.to_thread(
+                default.ssh._exec,
+                "ip -j -d link show type vlan; echo VLAN_DONE; "
+                "ip -4 neigh show nud reachable && echo NEIGH_DONE", timeout=8)
+            observed = devices.neighbours(raw)
+            if observed and settings.device_flow_enabled:
+                flows = await asyncio.to_thread(default.ssh.show_flow_accounting)
+                traffic = devices.flow_bytes(flows, observed)
+        except Exception:
+            logging.warning("Optional device telemetry unavailable")
+    await asyncio.to_thread(devices.observe, router_id(), int(time()), observed, traffic)
+
+
 async def record_samples() -> None:
     while True:
         started = monotonic()
         try:
-            try:
-                point = Metrics(**await default.read()).model_dump()
-            except HTTPException:
-                point = {"reachable": False}
-            await asyncio.to_thread(samples, router_id(), int(time()), 0, point)
+            await record_once()
         except Exception as exc:
             logging.warning("History sample failed (%s)", type(exc).__name__)
         await asyncio.sleep(max(1, 60 - (monotonic() - started)))

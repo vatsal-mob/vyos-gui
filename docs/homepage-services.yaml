@@ -1,4 +1,6 @@
 # Replace vyos-gui:3000 with your GUI host and port.
+# Use only anonymous aggregates here. WAN probes and alerts require dashboard login.
+# DHCP totals exclude observed-only devices and saved profiles without DHCP records.
 # Merge the three entries into your existing Network group if you have one.
 - Network:
     - VyOS Router:

@@ -13,7 +13,7 @@ def snapshot(source: Path, target: Path) -> None:
         temp = Path(directory) / "snapshot"
         with closing(sqlite3.connect(source.resolve().as_uri() + "?mode=ro", uri=True)) as db:
             if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' "
-                              "AND name IN ('audit','history','snapshots')").fetchone():
+                              "AND name IN ('audit','history','snapshots','operations','notices')").fetchone():
                 raise ValueError("No application tables found")
             with closing(sqlite3.connect(temp)) as dest:
                 db.backup(dest)
