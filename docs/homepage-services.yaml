@@ -1,0 +1,40 @@
+# Replace vyos-gui:3000 with your GUI host and port.
+# Merge the three entries into your existing Network group if you have one.
+- Network:
+    - VyOS Router:
+        icon: vyos.png
+        href: http://vyos-gui:3000/dashboard
+        widget:
+          type: customapi
+          url: http://vyos-gui:3000/api/metrics/glances
+          refreshInterval: 15000
+          mappings:
+            - { field: cpu_percent, label: CPU, format: float, suffix: "%" }
+            - { field: memory_percent, label: RAM, format: float, suffix: "%" }
+            - { field: connected_devices, label: DHCP Devices, format: number }
+            - { field: uptime, label: Uptime, format: text }
+
+    - WAN Traffic:
+        icon: mdi-wan
+        href: http://vyos-gui:3000/dashboard
+        widget:
+          type: customapi
+          url: http://vyos-gui:3000/api/metrics/glances
+          refreshInterval: 15000
+          mappings:
+            - { field: download_mbps, label: Download, format: float, suffix: " Mbps" }
+            - { field: upload_mbps, label: Upload, format: float, suffix: " Mbps" }
+            - { field: router_latency_ms, label: SSH Response, format: float, suffix: " ms" }
+            - { field: interfaces_up, label: Interfaces Up, format: number }
+
+    - DHCP Devices:
+        icon: mdi-devices
+        href: http://vyos-gui:3000/devices
+        widget:
+          type: customapi
+          url: http://vyos-gui:3000/api/metrics/glances
+          refreshInterval: 30000
+          mappings:
+            - { field: connected_devices, label: Total Devices, format: number }
+            - { field: active_leases, label: Active Leases, format: number }
+            - { field: static_reservations, label: Reservations, format: number }

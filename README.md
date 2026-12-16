@@ -159,65 +159,35 @@ samples represent gaps. Collection operates independently of the public endpoint
 
 ## Homepage widget
 
+Use the [Custom API widget](https://gethomepage.dev/widgets/services/customapi/)
+to display VyOS statistics in Homepage. No Glances server or GUI login is required.
+
 **Anonymous access is enabled by default.** Anyone who can reach the GUI or
 backend can read `GET /api/metrics/glances`. Restrict access to trusted networks
-or set `METRICS_ENABLED=false` and recreate the backend to return HTTP 404.
+or set `METRICS_ENABLED=false` and recreate the backend to disable the route.
 
-The endpoint uses the backend's configured VyOS SSH connection, even before
-GUI login. It reuses samples for up to 15 seconds per worker. DHCP totals refresh every 30 seconds. Collection failures return HTTP 503. Memory totals and usage are in bytes.
-Load averages cover 1, 5 and 15 minutes.
-
-`connected_devices` counts unique MAC addresses across active DHCPv4 leases
-and static DHCP reservations in all pools. A reserved device counts even when
-offline. A device with both a reservation and a lease counts once. The endpoint
-returns only the count, or `null` if either DHCP command fails.
-
-Add this [Custom API widget](https://gethomepage.dev/widgets/services/customapi/)
-to Homepage's `services.yaml`. Replace `vyos-gui` with a hostname reachable
-from Homepage for `url` and from your browser for `href`. No Glances server is required.
+Add this card to Homepage’s `services.yaml`. Replace `vyos-gui:3000` with the
+GUI address reachable from Homepage for `url` and from your browser for `href`.
 
 ```yaml
 - Network:
-    - VyOS:
+    - VyOS Router:
         icon: vyos.png
-        href: http://vyos-gui:3000
+        href: http://vyos-gui:3000/dashboard
         widget:
           type: customapi
           url: http://vyos-gui:3000/api/metrics/glances
           refreshInterval: 15000
           mappings:
-            - field: cpu_percent
-              label: CPU
-              format: float
-              suffix: "%"
-            - field: memory_percent
-              label: RAM
-              format: float
-              suffix: "%"
-            - field: uptime
-              label: Uptime
-              format: text
-            - field: connected_devices
-              label: DHCP Devices
-              format: number
-            - field: load_1m
-              label: Load
-              format: float
+            - { field: cpu_percent, label: CPU, format: float, suffix: "%" }
+            - { field: memory_percent, label: RAM, format: float, suffix: "%" }
+            - { field: connected_devices, label: DHCP Devices, format: number }
+            - { field: uptime, label: Uptime, format: text }
 ```
 
-For a second Homepage card use the same widget URL and these mappings.
-
-```yaml
-mappings:
-  - { field: download_mbps, label: Download, format: float, suffix: " Mbps" }
-  - { field: upload_mbps, label: Upload, format: float, suffix: " Mbps" }
-  - { field: active_leases, label: Leases, format: number }
-  - { field: static_reservations, label: Reserved, format: number }
-```
-
-Other fields include `interfaces_up`, `interfaces_down`, `reachable` and
-`router_latency_ms` (SSH response time). Rates need two valid samples.
-They return `null` when counters reset or the WAN interface is unavailable.
+[Copy all three cards](docs/homepage-services.yaml) for router, WAN and DHCP
+statistics. The [Homepage integration guide](docs/homepage.md) covers setup,
+all 17 fields, how devices are counted and troubleshooting.
 
 ## Security Notes
 
