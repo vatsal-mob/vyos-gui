@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { NavLink } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -30,6 +31,7 @@ const navGroups = [
     label: "Overview",
     items: [
       { to: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
+      { to: "/devices", icon: Server, label: "Devices" },
       { to: "/connections", icon: Activity, label: "Connections" },
     ],
   },
@@ -70,6 +72,7 @@ const navGroups = [
 ];
 
 export default function Sidebar() {
+  const queryClient = useQueryClient();
   const logout = useAuthStore((s) => s.logout);
   const navigate = useNavigate();
   const { data: adguardStatus } = useAdGuardStatus();
@@ -77,6 +80,7 @@ export default function Sidebar() {
 
   async function handleLogout() {
     await api.post("/auth/logout").catch(() => {});
+    queryClient.clear();
     logout();
     navigate("/login");
   }

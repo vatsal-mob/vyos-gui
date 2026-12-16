@@ -13,6 +13,7 @@ interface PaletteItem {
 
 const NAV_PAGES: PaletteItem[] = [
   { id: "nav-dashboard", label: "Dashboard", path: "/dashboard" },
+  { id: "nav-devices", label: "Devices", path: "/devices" },
   { id: "nav-interfaces", label: "Interfaces", path: "/interfaces" },
   { id: "nav-routing", label: "Routing", path: "/routing" },
   { id: "nav-firewall", label: "Firewall", path: "/firewall" },

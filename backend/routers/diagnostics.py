@@ -89,50 +89,49 @@ async def get_arp(client: Annotated[VyOSClient, Depends(get_vyos_client)]):
 def _parse_conntrack(raw: str) -> list[dict]:
     """Parse conntrack table output into structured records."""
     entries = []
+    table = "Original src" in raw and "Original dst" in raw
     for line in raw.splitlines():
-        line = line.strip()
-        if not line:
-            continue
         parts = line.split()
         if len(parts) < 3:
             continue
-        proto = parts[0] if parts else "unknown"
-        # find state (usually uppercase word)
-        state = ""
-        for p in parts:
-            if p.isupper() and len(p) > 2 and not p.startswith("src=") and not p.startswith("dst="):
-                state = p
-                break
-        src_m = re.search(r"src=([\d\.]+)", line)
-        dst_m = re.search(r"dst=([\d\.]+)", line)
-        bytes_m = re.search(r"bytes=(\d+)", line)
-        pkts_m = re.search(r"packets=(\d+)", line)
-        sport_m = re.search(r"sport=(\d+)", line)
-        dport_m = re.search(r"dport=(\d+)", line)
-        if src_m and dst_m:
-            entries.append({
-                "protocol": proto,
-                "src": src_m.group(1),
-                "dst": dst_m.group(1),
-                "sport": sport_m.group(1) if sport_m else "",
-                "dport": dport_m.group(1) if dport_m else "",
-                "state": state,
-                "bytes": int(bytes_m.group(1)) if bytes_m else 0,
-                "packets": int(pkts_m.group(1)) if pkts_m else 0,
-            })
+        if table:
+            if not parts[0].isdigit() or len(parts) < 6:
+                continue
+            # Use the original direction only. UDP often has a blank state,
+            # in which case the timeout immediately follows the protocol.
+            src, _, sport = parts[1].partition(":")
+            dst, _, dport = parts[2].partition(":")
+            if not all(re.fullmatch(r"(?:[0-9]{1,3}\.){3}[0-9]{1,3}", ip)
+                       for ip in (src, dst)):
+                continue
+            state = parts[6] if len(parts) > 6 and parts[6].isupper() else ""
+            entries.append(dict(protocol=parts[5], src=src, dst=dst,
+                                sport=sport, dport=dport, state=state,
+                                bytes=None, packets=None))
+        elif "src=" in line and "dst=" in line:
+            original = line.split("src=", 2)
+            fields = dict(re.findall(r"(\w+)=([0-9.]+)", "src=" + original[1]))
+            if not fields.get("src") or not fields.get("dst"):
+                continue
+            state = next((p for p in original[0].split()[1:] if p.isupper()), "")
+            entries.append(dict(
+                protocol=parts[0], src=fields["src"], dst=fields["dst"],
+                sport=fields.get("sport", ""), dport=fields.get("dport", ""),
+                state=state, bytes=int(fields["bytes"]) if "bytes" in fields else None,
+                packets=int(fields["packets"]) if "packets" in fields else None,
+            ))
+    if not entries and raw.strip() and (not table or re.search(r"(?m)^\s*\d+\s", raw)):
+        raise ValueError("Unrecognized connection table")
     return entries
 
 
 def _parse_top_talkers(raw: str) -> list[dict]:
-    counts: dict = defaultdict(lambda: {"connections": 0, "bytes": 0})
-    for line in raw.splitlines():
-        src_m = re.search(r"src=([\d\.]+)", line)
-        bytes_m = re.search(r"bytes=(\d+)", line)
-        if src_m:
-            ip = src_m.group(1)
-            counts[ip]["connections"] += 1
-            if bytes_m:
-                counts[ip]["bytes"] += int(bytes_m.group(1))
+    counts: dict = defaultdict(lambda: {"connections": 0, "bytes": None})
+    for entry in _parse_conntrack(raw):
+        item = counts[entry["src"]]
+        item["connections"] += 1
+        if entry["bytes"] is not None:
+            item["bytes"] = (item["bytes"] or 0) + entry["bytes"]
     return sorted(
         [{"ip": k, **v} for k, v in counts.items()],
         key=lambda x: x["connections"],
@@ -148,7 +147,7 @@ async def get_conntrack(client: Annotated[VyOSClient, Depends(get_vyos_client)])
         return {"entries": _parse_conntrack(raw if isinstance(raw, str) else "")}
     except Exception as e:
         logger.error("get_conntrack failed: %s", e)
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=502, detail="Connection table unavailable") from e
 
 
 @router.get("/top-talkers")
@@ -159,4 +158,4 @@ async def get_top_talkers(client: Annotated[VyOSClient, Depends(get_vyos_client)
         return {"talkers": _parse_top_talkers(raw if isinstance(raw, str) else "")}
     except Exception as e:
         logger.error("get_top_talkers failed: %s", e)
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=502, detail="Connection table unavailable") from e

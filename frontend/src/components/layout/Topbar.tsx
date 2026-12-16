@@ -5,8 +5,8 @@ import { Moon, Sun, User } from "lucide-react";
 
 export default function Topbar() {
   const username = useAuthStore((s) => s.username);
-  const { data } = useReachable();
-  const reachable = data?.reachable ?? null;
+  const { data, isError } = useReachable();
+  const reachable = isError ? false : data?.reachable ?? null;
   const { theme, toggle } = useThemeStore();
 
   return (

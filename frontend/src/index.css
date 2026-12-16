@@ -176,3 +176,17 @@
   padding-top: 0.5rem;
   border-top: 1px solid hsl(var(--border));
 }
+
+:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+@media(max-width: 767px) {
+  nav a, button:not([role="switch"]) { min-height: 40px; }
+  main .grid > * { min-width: 0; }
+  main :has(> table) { overflow-x: auto; }
+  main table { white-space: nowrap; }
+  [role="dialog"]:not([class*="inset-y-0"]), [role="alertdialog"] {
+    max-width: 94vw; max-height: 90dvh; overflow: auto;
+  }
+  main .flex.justify-between { flex-wrap: wrap; gap: .5rem; }
+}
+.apexcharts-legend-text { color: hsl(var(--muted-foreground)) !important; }
+.apexcharts-text { fill: hsl(var(--muted-foreground)); }

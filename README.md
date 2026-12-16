@@ -14,8 +14,9 @@ A self-hosted web interface for [VyOS](https://vyos.io/) Community Edition. Mana
 
 | Section | Capabilities |
 |---|---|
-| **Dashboard** | CPU/memory history charts, interface traffic sparklines, uptime |
-| **Homepage** | Anonymous CPU, memory, uptime and load metrics |
+| **Dashboard** | Live WAN and interface rates, system history, router response time, uptime |
+| **Devices** | Search, sort and filter active leases and static reservations by MAC |
+| **Homepage** | Anonymous resource, WAN, interface and DHCP totals |
 | **Interfaces** | List all interfaces, view/edit IPs, enable/disable, link state |
 | **Routing** | Static routes CRUD, full routing table (RIB) viewer |
 | **Firewall** | Rules per chain (input/forward/output + named), firewall groups |
@@ -136,8 +137,25 @@ pytest tests/
 | `VYOS_API_KEY` | VyOS HTTP API key (enables REST mode) | — |
 | `VYOS_API_URL` | VyOS HTTPS base URL | `https://10.10.10.1` |
 | `VYOS_TLS_VERIFY` | Verify TLS cert | `false` |
+| `WAN_INTERFACE` | Override the lowest-metric IPv4 default route interface | automatic |
+| `HISTORY_ENABLED` | Sample the configured router every minute, even with no browser open | false in code, true in example |
+| `HISTORY_PATH` | SQLite file relative to backend working directory | `data/metrics.sqlite3` |
 | `METRICS_ENABLED` | Allow anonymous Homepage metrics | `true` |
 | `CORS_ORIGINS` | JSON array of allowed CORS origins | `["http://localhost:3000"]` |
+
+## Monitoring and history
+
+The dashboard reads authenticated `/api/metrics/live` every five seconds and
+`/api/dhcp/devices` every 30 seconds while visible. Devices lists unique MACs
+with their active leases and reservations. These records do not prove a
+device is online. Use the DHCP page to manage reservations.
+
+Run one backend worker for the history collector. The SQLite database keeps
+seven days of aggregates for the configured router, without device identities.
+Mount the data directory on persistent storage. Login overrides for a different
+router get live data only. The authenticated `/api/metrics/history?hours=24`
+endpoint accepts 1, 6, 24 or 168 hours. Timestamps are Unix seconds. Missing
+samples represent gaps. Collection operates independently of the public endpoint.
 
 ## Homepage widget
 
@@ -146,8 +164,7 @@ backend can read `GET /api/metrics/glances`. Restrict access to trusted networks
 or set `METRICS_ENABLED=false` and recreate the backend to return HTTP 404.
 
 The endpoint uses the backend's configured VyOS SSH connection, even before
-GUI login. It caches results for 15 seconds per worker, including HTTP 503
-responses when collection fails. Memory totals and usage are in bytes.
+GUI login. It reuses samples for up to 15 seconds per worker. DHCP totals refresh every 30 seconds. Collection failures return HTTP 503. Memory totals and usage are in bytes.
 Load averages cover 1, 5 and 15 minutes.
 
 `connected_devices` counts unique MAC addresses across active DHCPv4 leases
@@ -187,6 +204,20 @@ from Homepage for `url` and from your browser for `href`. No Glances server is r
               label: Load
               format: float
 ```
+
+For a second Homepage card use the same widget URL and these mappings.
+
+```yaml
+mappings:
+  - { field: download_mbps, label: Download, format: float, suffix: " Mbps" }
+  - { field: upload_mbps, label: Upload, format: float, suffix: " Mbps" }
+  - { field: active_leases, label: Leases, format: number }
+  - { field: static_reservations, label: Reserved, format: number }
+```
+
+Other fields include `interfaces_up`, `interfaces_down`, `reachable` and
+`router_latency_ms` (SSH response time). Rates need two valid samples.
+They return `null` when counters reset or the WAN interface is unavailable.
 
 ## Security Notes
 

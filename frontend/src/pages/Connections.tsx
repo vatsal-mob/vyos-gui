@@ -9,12 +9,12 @@ interface ConntrackEntry {
   sport: string;
   dport: string;
   state: string;
-  bytes: number;
-  packets: number;
+  bytes: number | null;
+  packets: number | null;
 }
 
 export default function Connections() {
-  const { data, isLoading, isFetching } = useConntrack();
+  const { data, isLoading, isFetching, isError } = useConntrack();
   const entries: ConntrackEntry[] = data?.entries ?? [];
 
   return (
@@ -29,12 +29,17 @@ export default function Connections() {
           </div>
         </CardHeader>
         <CardContent>
+          {isError && (
+            <p role="alert" className="text-sm text-destructive py-3">
+              Could not refresh connections. {entries.length > 0 && "Showing the last successful result."} Retrying automatically.
+            </p>
+          )}
           {isLoading ? (
             <div className="flex items-center gap-2 text-sm text-muted-foreground py-4">
               <Loader2 className="h-4 w-4 animate-spin" />
               Loading conntrack table…
             </div>
-          ) : entries.length === 0 ? (
+          ) : isError && !entries.length ? null : entries.length === 0 ? (
             <p className="text-sm text-muted-foreground py-4">No active connections found.</p>
           ) : (
             <div className="overflow-auto">
@@ -70,8 +75,8 @@ export default function Connections() {
                           {e.state || "—"}
                         </span>
                       </td>
-                      <td className="py-2 px-2 text-right font-mono text-xs">{e.bytes.toLocaleString()}</td>
-                      <td className="py-2 px-2 text-right font-mono text-xs">{e.packets.toLocaleString()}</td>
+                      <td className="py-2 px-2 text-right font-mono text-xs">{e.bytes?.toLocaleString() ?? "—"}</td>
+                      <td className="py-2 px-2 text-right font-mono text-xs">{e.packets?.toLocaleString() ?? "—"}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -79,7 +84,7 @@ export default function Connections() {
             </div>
           )}
           <p className="mt-3 text-xs text-muted-foreground">
-            {entries.length} entries. Auto-refreshes every 5s.
+            {data && entries.length + " entries. "}Auto-refreshes every 5s. A dash indicates unavailable data.
           </p>
         </CardContent>
       </Card>

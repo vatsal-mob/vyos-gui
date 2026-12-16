@@ -1,4 +1,6 @@
 """FastAPI application entrypoint."""
+import asyncio
+from contextlib import asynccontextmanager
 import logging
 import sys
 
@@ -21,7 +23,19 @@ logging.basicConfig(
 
 audit.install()
 
-app = FastAPI(title="VyOS GUI API", version="1.0.0")
+
+@asynccontextmanager
+async def lifespan(app):
+    task = asyncio.create_task(metrics.recorder()) if settings.history_enabled else None
+    try:
+        yield
+    finally:
+        if task:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+
+
+app = FastAPI(lifespan=lifespan, title="VyOS GUI API", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,

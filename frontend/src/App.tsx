@@ -5,6 +5,7 @@ import { useAuthStore } from "./store/auth";
 import Layout from "./components/layout/Layout";
 
 const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Devices = lazy(() => import("./pages/Devices"));
 const Interfaces = lazy(() => import("./pages/Interfaces"));
 const InterfaceDetail = lazy(() => import("./pages/InterfaceDetail"));
 const Routing = lazy(() => import("./pages/Routing"));
@@ -50,6 +51,7 @@ export default function App() {
         >
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="dashboard" element={wrap(<Dashboard />)} />
+          <Route path="devices" element={wrap(<Devices />)} />
           <Route path="interfaces" element={wrap(<Interfaces />)} />
           <Route path="interfaces/:name" element={wrap(<InterfaceDetail />)} />
           <Route path="routing" element={wrap(<Routing />)} />

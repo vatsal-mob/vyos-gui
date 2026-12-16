@@ -243,10 +243,8 @@ def test_enable_service_configure_failure_returns_500(client, session_cookie):
 def metrics_ssh(monkeypatch):
     from routers import metrics
 
-    monkeypatch.setattr(metrics, "_expires", 0)
-    monkeypatch.setattr(metrics, "_snapshot", None)
-    with patch.object(metrics.VyOSSSHClient, "_exec", return_value=(
-        "87.5\n4096 1024\nup 2 days\n0.24 0.31 0.28\n"
+    monkeypatch.setattr(metrics, "default", metrics.Monitor(metrics.configured()))
+    leases = (
         "192.0.2.1 aa:bb:cc:dd:ee:01 active\n"
         "192.0.2.2 aa:bb:cc:dd:ee:02 expired\n"
         "192.0.2.3 aa:bb:cc:dd:ee:03 ACTIVE\nLEASES_DONE\n"
@@ -254,7 +252,17 @@ def metrics_ssh(monkeypatch):
         "static-mapping pc mac 'AA:BB:CC:DD:EE:01'\n"
         "set service dhcp-server shared-network-name LAN subnet 192.0.2.0/24 "
         "static-mapping tv mac-address 'aa:bb:cc:dd:ee:04'\nCONFIG_DONE"
-    )) as ssh:
+    )
+    def fake(command):
+        if "LEASES_DONE" in command:
+            return leases
+        if command == "hostname":
+            return "private"
+        return ("87.5\n4096 1024\nup 2 days\n0.24 0.31 0.28\nprivate\nversion\n"
+                "default via 10.0.0.1 dev eth1\n1: eth1: <UP,LOWER_UP>\n"
+                "eth1: 42 0 0 0 0 0 0 0 57")
+
+    with patch.object(metrics.VyOSSSHClient, "_exec", side_effect=fake) as ssh:
         yield ssh
 
 
@@ -266,18 +274,20 @@ def test_public_metrics(client, metrics_ssh, monkeypatch):
         assert response.json() == {
             "cpu_percent": 12.5, "memory_total": 4096, "memory_used": 1024,
             "memory_percent": 25.0, "uptime": "up 2 days",
-            "connected_devices": 3,
+            "connected_devices": 3, "active_leases": 2, "static_reservations": 2,
+            "interfaces_up": 1, "interfaces_down": 0, "reachable": True,
+            "download_mbps": None, "upload_mbps": None, "router_latency_ms": 0,
             "load_1m": 0.24, "load_5m": 0.31, "load_15m": 0.28,
         }
         assert client.get(url).json() == response.json()
-        metrics_ssh.assert_called_once()
+        assert metrics_ssh.call_count == 3
         clock.return_value = 115
         metrics_ssh.side_effect = RuntimeError("private details")
         for _ in range(2):
             error = client.get(url)
             assert error.status_code == 503
             assert "private details" not in error.text
-        assert metrics_ssh.call_count == 2
+        assert metrics_ssh.call_count == 4
         monkeypatch.setattr(settings, "metrics_enabled", False)
         assert client.get(url).status_code == 404
     assert client.get("/api/system/info").status_code == 401
@@ -288,17 +298,106 @@ async def test_concurrent_metrics(metrics_ssh, monkeypatch):
     import asyncio
     from routers import metrics
 
-    monkeypatch.setattr(metrics, "_lock", asyncio.Lock())
     results = await asyncio.gather(*(metrics.glances() for _ in range(5)))
     assert all(result == results[0] for result in results)
-    metrics_ssh.assert_called_once()
+    assert metrics_ssh.call_count == 3
 
 
 def test_empty_dhcp(client, metrics_ssh):
-    metrics_ssh.return_value = "98\n4096 512\nup 1 day\n0 0 0\nLEASES_DONE\nCONFIG_DONE"
-    assert client.get("/api/metrics/glances").json()["connected_devices"] == 0
+    from vyos.inventory import inventory
+    assert inventory(["LEASES_DONE", "CONFIG_DONE"]) == []
 
 
 def test_missing_dhcp_data(client, metrics_ssh):
-    metrics_ssh.return_value = "98\n4096 512\nup 1 day\n0 0 0\nCONFIG_DONE"
-    assert client.get("/api/metrics/glances").json()["connected_devices"] is None
+    with patch("vyos.ssh_client.VyOSSSHClient.get_devices", return_value=None):
+        assert client.get("/api/metrics/glances").json()["connected_devices"] is None
+
+
+def test_private_metrics(client, metrics_ssh, session_cookie):
+    for path in ["metrics/live", "metrics/history", "dhcp/devices"]:
+        assert client.get("/api/"+path).status_code == 401
+    assert client.get("/api/metrics/live", cookies=session_cookie).json()["wan"] == "eth1"
+    items = client.get("/api/dhcp/devices", cookies=session_cookie).json()
+    assert len(items) == 3
+    assert items[0]["active"] and items[0]["reserved"]
+
+
+def test_bandwidth():
+    from routers.metrics import rates
+    assert rates((0, 0), (2000000, 1000000), 8) == [2, 1]
+    assert rates((1, 2), (0, 2), 5) == [None, None]
+    assert rates(None, (0, 2), 5) == [None, None]
+
+
+def test_history_retention(tmp_path, monkeypatch):
+    from core.history import samples, WEEK
+    monkeypatch.setattr(settings, "history_path", str(tmp_path / "db"))
+    for ts in [0, 60, WEEK-60, WEEK]:
+        samples("router", ts, 0, {"reachable": ts != WEEK})
+    assert samples("other", WEEK, WEEK) == []
+    assert len(samples("router", WEEK, WEEK*2)) == 3
+    assert samples("router", WEEK, 60) == [{"ts": WEEK, "reachable": False}]
+
+
+@pytest.mark.asyncio
+async def test_wan_override_and_outage(metrics_ssh, monkeypatch):
+    from routers import metrics
+    from fastapi import HTTPException
+
+    monkeypatch.setattr(settings, "wan_interface", "pppoe0")
+    monitor = metrics.default
+    result = await monitor.read()
+    assert result["wan"] == "pppoe0" and result["download_mbps"] is None
+    original = metrics_ssh.side_effect
+    metrics_ssh.side_effect = RuntimeError("offline")
+    with pytest.raises(HTTPException) as error:
+        await monitor.read(0)
+    assert error.value.status_code == 503
+    metrics_ssh.side_effect = original
+    assert (await monitor.read(0))["reachable"]
+
+
+def test_seven_days_of_minute_samples(tmp_path, monkeypatch):
+    import sqlite3
+    from core.history import WEEK, samples
+
+    path = tmp_path / "history.db"
+    monkeypatch.setattr(settings, "history_path", str(path))
+    assert samples("router", WEEK, WEEK) == []
+    with sqlite3.connect(path) as db:
+        db.executemany("INSERT INTO history VALUES (?,?,?)",
+                       (("router", ts, '{"cpu_percent":12}') for ts in range(0, WEEK, 60)))
+    samples("router", WEEK, 0, {"cpu_percent": 24})
+    for hours in (1, 6, 24, 168):
+        result = samples("router", WEEK, hours*3600)
+        assert len(result) == hours*60
+        assert result[-1]["cpu_percent"] == 24
+
+
+def test_conntrack_vyos_table():
+    from routers.diagnostics import _parse_conntrack, _parse_top_talkers
+
+    header = "Id Original src Original dst Reply src Reply dst Protocol State Timeout Mark Zone\n"
+    raw = header + (
+        "1 192.0.2.1:1234 192.0.2.2:443 192.0.2.2:443 192.0.2.3:1234 tcp ESTABLISHED 30 0\n"
+        "2 192.0.2.1:1235 192.0.2.2:53 192.0.2.2:53 192.0.2.3:1235 udp   15 0\n"
+        "3 192.0.2.4 192.0.2.2 192.0.2.2 192.0.2.3 icmp 10 0\n"
+    )
+    tcp, udp, icmp = _parse_conntrack(raw)
+    assert (tcp["src"], tcp["dport"], tcp["state"]) == ("192.0.2.1", "443", "ESTABLISHED")
+    assert udp["state"] == "" and udp["bytes"] is None
+    assert icmp["sport"] == "" and icmp["packets"] is None
+    assert _parse_top_talkers(raw)[0] == {"ip": "192.0.2.1", "connections": 2, "bytes": None}
+    assert _parse_conntrack(header) == []
+    with pytest.raises(ValueError):
+        _parse_conntrack("Invalid command")
+
+
+def test_conntrack_legacy_format():
+    from routers.diagnostics import _parse_conntrack
+
+    raw = ("tcp 6 42 ESTABLISHED src=192.0.2.1 dst=192.0.2.2 sport=5000 dport=443 "
+           "packets=1 bytes=0 src=192.0.2.2 dst=192.0.2.3 packets=3 bytes=120")
+    entry, = _parse_conntrack(raw)
+    assert entry["src"] == "192.0.2.1"
+    assert entry["packets"] == 1 and entry["bytes"] == 0

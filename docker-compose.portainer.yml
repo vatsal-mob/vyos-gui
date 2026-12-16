@@ -7,11 +7,15 @@ services:
     ports:
       - "8000:8000"
     restart: unless-stopped
+    volumes:
+      - metrics-data:/app/data
     environment:
       SECRET_KEY: ${SECRET_KEY}
       GUI_USERNAME: ${GUI_USERNAME}
       GUI_PASSWORD_HASH: ${GUI_PASSWORD_HASH}
       METRICS_ENABLED: ${METRICS_ENABLED:-true}
+      HISTORY_ENABLED: ${HISTORY_ENABLED:-true}
+      WAN_INTERFACE: ${WAN_INTERFACE:-}
       VYOS_HOST: ${VYOS_HOST}
       VYOS_PORT: ${VYOS_PORT}
       VYOS_SSH_USER: ${VYOS_SSH_USER}
@@ -35,3 +39,6 @@ services:
       backend:
         condition: service_healthy
     restart: unless-stopped
+
+volumes:
+  metrics-data:

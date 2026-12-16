@@ -5,6 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 
 from core.dependencies import get_vyos_client
+from routers.metrics import Monitor, selected
 from vyos.client import VyOSClient
 from vyos.models import DHCPPool, DHCPLease, DHCPStaticMapping
 
@@ -244,3 +245,12 @@ async def delete_static_mapping(
         return {"status": "ok"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+
+@router.get("/devices")
+async def devices(monitor: Monitor = Depends(selected)):
+    result = await monitor.inventory()
+    if result is None:
+        raise HTTPException(503, "DHCP inventory unavailable")
+    return result

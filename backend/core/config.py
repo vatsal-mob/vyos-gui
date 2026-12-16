@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     # App
     cors_origins: list[str] = Field(default=["http://localhost:3000", "http://localhost:5173"])
     metrics_enabled: bool = True
+    wan_interface: str = ""
+    history_enabled: bool = False
+    history_path: str = "data/metrics.sqlite3"
     cookie_secure: bool = Field(default=False, description="Set True when serving over HTTPS")
 
 
