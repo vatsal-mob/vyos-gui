@@ -1,10 +1,7 @@
 """Minute observations, with hourly and daily means weighted by valid readings."""
 import json
-import sqlite3
-from contextlib import closing
-from pathlib import Path
 
-from core.config import settings
+from core.storage import connect
 
 DAY = 86400
 WEEK = 7 * DAY
@@ -28,13 +25,7 @@ def aggregate(rows: list[dict]) -> dict:
 
 
 def samples(router: str, now: int, seconds: int, point: dict | None = None) -> list:
-    path = Path(settings.history_path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with closing(sqlite3.connect(path)) as db, db:
-        db.execute("CREATE TABLE IF NOT EXISTS history (router TEXT, ts INTEGER, "
-                   "data TEXT, PRIMARY KEY(router, ts))")
-        db.execute("CREATE TABLE IF NOT EXISTS rollup (router TEXT, span INTEGER, ts INTEGER, "
-                   "data TEXT, PRIMARY KEY(router, span, ts))")
+    with connect() as db:
         if point is not None:
             db.execute("DELETE FROM history WHERE ts <= ?", (now - WEEK,))
             db.execute("INSERT OR REPLACE INTO history VALUES (?,?,?)",

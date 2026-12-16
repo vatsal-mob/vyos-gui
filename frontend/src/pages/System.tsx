@@ -1,3 +1,5 @@
+import { apiError } from "../api/client";
+import UnsavedChanges from "../components/shared/UnsavedChanges";
 import { Link } from "react-router-dom";
 import { useState } from "react";
 import {
@@ -12,13 +14,32 @@ import {
   usePoweroff,
   useConfig,
 } from "../hooks/useVyos";
-import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "../components/ui/card";
 import { APP_VERSION } from "../lib/version";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
-import { Loader2, Trash2, Plus, RefreshCw, PowerOff, FileText, Archive } from "lucide-react";
+import {
+  Loader2,
+  Trash2,
+  Plus,
+  RefreshCw,
+  PowerOff,
+  FileText,
+  Archive,
+} from "lucide-react";
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
     <Card>
       <CardHeader>
@@ -44,7 +65,11 @@ export default function System() {
   const { data: users } = useSystemUsers();
   const createUser = useCreateUser();
   const deleteUser = useDeleteUser();
-  const [newUser, setNewUser] = useState({ username: "", password: "", level: "operator" });
+  const [newUser, setNewUser] = useState({
+    username: "",
+    password: "",
+    level: "operator",
+  });
 
   // Reboot / Poweroff
   const reboot = useReboot();
@@ -55,7 +80,9 @@ export default function System() {
   const [showConfig, setShowConfig] = useState(false);
 
   function handleAddNTP() {
-    const servers = [...(ntpData?.servers ?? []), ntpInput.trim()].filter(Boolean);
+    const servers = [...(ntpData?.servers ?? []), ntpInput.trim()].filter(
+      Boolean,
+    );
     setNTP.mutate(servers, { onSuccess: () => setNtpInput("") });
   }
 
@@ -66,7 +93,14 @@ export default function System() {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-xl font-semibold tracking-tight">System</h1>
+      <UnsavedChanges
+        dirty={Boolean(
+          hostname || ntpInput || newUser.username || newUser.password,
+        )}
+      />
+      <h1 className="font-display text-xl font-semibold tracking-tight">
+        System
+      </h1>
 
       {/* Hostname */}
       <Section title="Hostname">
@@ -75,24 +109,41 @@ export default function System() {
         </p>
         <div className="flex gap-2">
           <Input
+            aria-label="New hostname"
             placeholder="new-hostname"
             value={hostname}
             onChange={(e) => setHostnameInput(e.target.value)}
           />
           <Button
-            onClick={() => setHostname.mutate(hostname, { onSuccess: () => setHostnameInput("") })}
+            onClick={() =>
+              setHostname.mutate(hostname, {
+                onSuccess: () => setHostnameInput(""),
+              })
+            }
             disabled={!hostname || setHostname.isPending}
           >
-            {setHostname.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Stage hostname"}
+            {setHostname.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              "Stage hostname"
+            )}
           </Button>
         </div>
+        {setHostname.isError && (
+          <p role="alert" className="text-sm text-destructive">
+            {apiError(setHostname.error, "Could not stage hostname.")}
+          </p>
+        )}
       </Section>
 
       {/* NTP */}
       <Section title="NTP Servers">
         <div className="space-y-1">
           {(ntpData?.servers ?? []).map((s: string) => (
-            <div key={s} className="flex items-center justify-between rounded border px-3 py-2 text-sm">
+            <div
+              key={s}
+              className="flex items-center justify-between rounded border px-3 py-2 text-sm"
+            >
               <span>{s}</span>
               <Button
                 variant="ghost"
@@ -111,7 +162,10 @@ export default function System() {
             value={ntpInput}
             onChange={(e) => setNtpInput(e.target.value)}
           />
-          <Button onClick={handleAddNTP} disabled={!ntpInput || setNTP.isPending}>
+          <Button
+            onClick={handleAddNTP}
+            disabled={!ntpInput || setNTP.isPending}
+          >
             <Plus className="h-4 w-4 mr-1" />
             Add
           </Button>
@@ -121,49 +175,73 @@ export default function System() {
       {/* Users */}
       <Section title="Login Users">
         <div className="space-y-1">
-          {(users ?? []).map((u: { username: string; level: string; full_name: string }) => (
-            <div key={u.username} className="flex items-center justify-between rounded border px-3 py-2 text-sm">
-              <div>
-                <span className="font-medium">{u.username}</span>
-                <span className="ml-2 text-xs text-muted-foreground">{u.level}</span>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => deleteUser.mutate(u.username)}
-                disabled={deleteUser.isPending}
+          {(users ?? []).map(
+            (u: { username: string; level: string; full_name: string }) => (
+              <div
+                key={u.username}
+                className="flex items-center justify-between rounded border px-3 py-2 text-sm"
               >
-                <Trash2 className="h-4 w-4 text-destructive" />
-              </Button>
-            </div>
-          ))}
+                <div>
+                  <span className="font-medium">{u.username}</span>
+                  <span className="ml-2 text-xs text-muted-foreground">
+                    {u.level}
+                  </span>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => deleteUser.mutate(u.username)}
+                  disabled={deleteUser.isPending}
+                >
+                  <Trash2 className="h-4 w-4 text-destructive" />
+                </Button>
+              </div>
+            ),
+          )}
         </div>
         <div className="grid grid-cols-3 gap-2">
           <Input
             placeholder="username"
             value={newUser.username}
-            onChange={(e) => setNewUser((u) => ({ ...u, username: e.target.value }))}
+            onChange={(e) =>
+              setNewUser((u) => ({ ...u, username: e.target.value }))
+            }
           />
           <Input
             type="password"
             placeholder="password"
             value={newUser.password}
-            onChange={(e) => setNewUser((u) => ({ ...u, password: e.target.value }))}
+            onChange={(e) =>
+              setNewUser((u) => ({ ...u, password: e.target.value }))
+            }
           />
           <select
             className="rounded border px-2 py-2 text-sm bg-background"
             value={newUser.level}
-            onChange={(e) => setNewUser((u) => ({ ...u, level: e.target.value }))}
+            onChange={(e) =>
+              setNewUser((u) => ({ ...u, level: e.target.value }))
+            }
           >
             <option value="operator">operator</option>
             <option value="admin">admin</option>
           </select>
         </div>
         <Button
-          onClick={() => createUser.mutate(newUser, { onSuccess: () => setNewUser({ username: "", password: "", level: "operator" }) })}
-          disabled={!newUser.username || !newUser.password || createUser.isPending}
+          onClick={() =>
+            createUser.mutate(newUser, {
+              onSuccess: () =>
+                setNewUser({ username: "", password: "", level: "operator" }),
+            })
+          }
+          disabled={
+            !newUser.username || !newUser.password || createUser.isPending
+          }
         >
-          {createUser.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4 mr-1" />}
+          {createUser.isPending ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Plus className="h-4 w-4 mr-1" />
+          )}
           Create User
         </Button>
       </Section>
@@ -171,7 +249,10 @@ export default function System() {
       {/* Backup & Restore */}
       <Section title="Backup & Restore">
         <Button variant="outline" asChild>
-          <Link to="/backups"><Archive size={14} />Manage backups</Link>
+          <Link to="/backups">
+            <Archive size={14} />
+            Manage backups
+          </Link>
         </Button>
         <Button
           variant="outline"
@@ -181,10 +262,18 @@ export default function System() {
           }}
           disabled={config.isFetching}
         >
-          {config.isFetching ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <FileText className="h-4 w-4 mr-1" />}
+          {config.isFetching ? (
+            <Loader2 className="h-4 w-4 animate-spin mr-1" />
+          ) : (
+            <FileText className="h-4 w-4 mr-1" />
+          )}
           View masked config
         </Button>
-        {showConfig && config.isError && <p role="alert" className="text-sm text-destructive">Could not read the running configuration.</p>}
+        {showConfig && config.isError && (
+          <p role="alert" className="text-sm text-destructive">
+            Could not read the running configuration.
+          </p>
+        )}
         {showConfig && config.isSuccess && (
           <pre className="mt-2 max-h-96 overflow-auto rounded border bg-muted p-3 text-xs">
             {config.data.config}
@@ -197,7 +286,9 @@ export default function System() {
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm font-medium">VyOS GUI</p>
-            <p className="text-xs text-muted-foreground font-mono mt-0.5">Network Operations Interface</p>
+            <p className="text-xs text-muted-foreground font-mono mt-0.5">
+              Network Operations Interface
+            </p>
           </div>
           <span className="font-mono text-xs font-medium px-2 py-1 rounded border border-primary/30 bg-primary/10 text-primary">
             {APP_VERSION}
@@ -215,17 +306,26 @@ export default function System() {
             }}
             disabled={reboot.isPending}
           >
-            {reboot.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <RefreshCw className="h-4 w-4 mr-1" />}
+            {reboot.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin mr-1" />
+            ) : (
+              <RefreshCw className="h-4 w-4 mr-1" />
+            )}
             Reboot
           </Button>
           <Button
             variant="destructive"
             onClick={() => {
-              if (confirm("Power off the router? It will need manual restart.")) poweroff.mutate();
+              if (confirm("Power off the router? It will need manual restart."))
+                poweroff.mutate();
             }}
             disabled={poweroff.isPending}
           >
-            {poweroff.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <PowerOff className="h-4 w-4 mr-1" />}
+            {poweroff.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin mr-1" />
+            ) : (
+              <PowerOff className="h-4 w-4 mr-1" />
+            )}
             Power Off
           </Button>
         </div>

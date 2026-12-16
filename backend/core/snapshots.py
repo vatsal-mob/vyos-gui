@@ -8,12 +8,13 @@ import logging
 import sqlite3
 import time
 from collections.abc import Iterator
-from contextlib import closing, contextmanager
+from contextlib import contextmanager
 from pathlib import Path
 
 from cryptography.fernet import Fernet, InvalidToken
 from fastapi import HTTPException
 
+from core.storage import connect
 from core.config import settings
 from core import notifications
 
@@ -57,17 +58,8 @@ def exclusive(router: str) -> Iterator[None]:
 
 @contextmanager
 def database() -> Iterator[sqlite3.Connection]:
-    path = Path(settings.history_path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with closing(sqlite3.connect(path)) as db, db:
+    with connect() as db:
         db.row_factory = sqlite3.Row
-        db.execute("""CREATE TABLE IF NOT EXISTS snapshots (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, router TEXT, created INTEGER,
-            kind TEXT, operator TEXT, state TEXT, payload BLOB NOT NULL)""")
-        db.execute("CREATE INDEX IF NOT EXISTS by_router ON snapshots(router,kind,id)")
-        db.execute("""CREATE TABLE IF NOT EXISTS confirmations (
-            router TEXT PRIMARY KEY, version INTEGER UNIQUE NOT NULL,
-            deadline INTEGER NOT NULL, digest TEXT NOT NULL DEFAULT '')""")
         yield db
 
 

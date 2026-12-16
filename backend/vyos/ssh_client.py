@@ -1,4 +1,5 @@
 """Paramiko SSH client with connection pooling and VyOS config-mode helpers."""
+from hashlib import sha256
 import json
 import logging
 import re
@@ -14,9 +15,10 @@ from vyos.models import VyOSCredentials
 
 logger = logging.getLogger(__name__)
 
-# Module-level connection pool: key = (host, port, user)
+# Module-level connection pool, isolated by SSH identity.
 _pool: dict[tuple, paramiko.SSHClient] = {}
 _pool_lock = threading.Lock()
+_connect_locks = tuple(threading.Lock() for _ in range(16))
 
 # Allowed characters in VyOS config paths/values (injection guard)
 _SAFE_PATH_RE = re.compile(r"^[\w\-\.\/\:]+$")
@@ -39,14 +41,18 @@ class SaveUnconfirmed(SSHClientError):
 class VyOSSSHClient:
     def __init__(self, creds: VyOSCredentials):
         self.creds = creds
-        self._pool_key = (creds.host, creds.port, creds.ssh_user)
+        password_digest = sha256(creds.ssh_password.encode()).digest()
+        self._pool_key = (creds.host, creds.port, creds.ssh_user, password_digest)
 
     def _get_connection(self) -> paramiko.SSHClient:
-        with _pool_lock:
-            client = _pool.get(self._pool_key)
+        lock = _connect_locks[hash(self._pool_key) % len(_connect_locks)]
+        with lock:
+            with _pool_lock:
+                client = _pool.get(self._pool_key)
             if client and client.get_transport() and client.get_transport().is_active():
                 return client
-            # Create new connection
+            if client:
+                client.close()
             client = paramiko.SSHClient()
             client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
             try:
@@ -55,14 +61,19 @@ class VyOSSSHClient:
                     port=self.creds.port,
                     username=self.creds.ssh_user,
                     password=self.creds.ssh_password,
-                    timeout=10,
+                    timeout=8,
+                    banner_timeout=8,
+                    auth_timeout=8,
+                    channel_timeout=10,
                     allow_agent=False,
                     look_for_keys=False,
                 )
-            except Exception as e:
-                raise SSHClientError(f"SSH connection failed: {e}") from e
-            _pool[self._pool_key] = client
-            logger.info("SSH connected to %s", self.creds.host)
+            except Exception as exc:
+                client.close()
+                raise SSHClientError(f"SSH connection failed ({type(exc).__name__})") from exc
+            with _pool_lock:
+                _pool[self._pool_key] = client
+            logger.info("SSH connected")
             return client
 
     def _exec(self, command: str, timeout: int = 30) -> str:
@@ -73,13 +84,11 @@ class VyOSSSHClient:
             out = stdout.read().decode(errors="replace").strip()
             err = stderr.read().decode(errors="replace").strip()
             if err and not out:
-                logger.warning("SSH stderr: %s", err)
+                logger.warning("Router command returned stderr")
             return out
         except Exception as e:
-            # Remove stale connection from pool
-            with _pool_lock:
-                _pool.pop(self._pool_key, None)
-            raise SSHClientError(f"SSH exec failed: {e}") from e
+            # Leave shared connections intact; the next call replaces inactive transports.
+            raise SSHClientError(f"SSH exec failed ({type(e).__name__})") from e
 
     def show(self, path: list[str]) -> str:
         """Run a 'show' operational command."""

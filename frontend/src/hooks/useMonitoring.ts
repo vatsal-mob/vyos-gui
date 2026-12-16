@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import api from "../api/client";
+import { pollInterval } from "../lib/polling";
 
 export type Device = {
   mac: string;
@@ -65,17 +66,21 @@ export type Live = Omit<Sample, "ts"> & {
   }[];
 };
 
-function usePoll<T>(path: string, interval: number) {
+function usePoll<T>(path: string, interval: number, enabled = true) {
   return useQuery<T>({
     queryKey: path.startsWith("dhcp") ? ["dhcp", "devices"] : ["metrics", path],
-    queryFn: async () => (await api.get("/" + path)).data,
-    refetchInterval: interval,
+    queryFn: async ({ signal }) => (await api.get("/" + path, { signal })).data,
+    staleTime: interval,
+    enabled,
+    refetchInterval: (query) =>
+      pollInterval(interval, query.state.fetchFailureCount),
     retry: false,
     refetchIntervalInBackground: false,
   });
 }
 export const useDevices = () => usePoll<Device[]>("dhcp/devices", 30000);
-export const useLive = () => usePoll<Live>("metrics/live", 5000);
+export const useLive = (enabled = true) =>
+  usePoll<Live>("metrics/live", 5000, enabled);
 export const useHistory = (hours: number) =>
   usePoll<Sample[]>("metrics/history?hours=" + hours, 60000);
 
@@ -96,10 +101,11 @@ export const useInbox = () => usePoll<Inbox>("metrics/notifications", 30000);
 export const useComparison = (enabled: boolean) =>
   useQuery({
     queryKey: ["metrics", "comparison"],
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await api.get<{ current: Partial<Sample>; previous: Partial<Sample> }>(
           "/metrics/comparison",
+          { signal },
         )
       ).data,
     enabled,

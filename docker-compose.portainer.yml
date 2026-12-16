@@ -1,15 +1,23 @@
+x-logging: &app-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   backend:
     image: ghcr.io/vatsal-mob/vyos-gui-backend:${VYOS_GUI_VERSION:-v1.6.0}
     pull_policy: always
     ports:
-      - "8000:8000"
+      - "${VYOS_GUI_API_BIND:-0.0.0.0}:8000:8000"
+    logging: *app-logging
     restart: unless-stopped
     volumes:
       - metrics-data:/app/data
     environment:
       SECRET_KEY: ${SECRET_KEY}
       GUI_USERNAME: ${GUI_USERNAME:-admin}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
       GUI_PASSWORD_HASH: ${GUI_PASSWORD_HASH}
       METRICS_ENABLED: ${METRICS_ENABLED:-true}
       HISTORY_ENABLED: ${HISTORY_ENABLED:-true}
@@ -38,10 +46,11 @@ services:
     image: ghcr.io/vatsal-mob/vyos-gui-frontend:${VYOS_GUI_VERSION:-v1.6.0}
     pull_policy: always
     ports:
-      - "3000:3000"
+      - "${VYOS_GUI_WEB_BIND:-0.0.0.0}:3000:3000"
     depends_on:
       backend:
         condition: service_healthy
+    logging: *app-logging
     restart: unless-stopped
 
 volumes:

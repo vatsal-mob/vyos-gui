@@ -5,23 +5,28 @@ from contextlib import asynccontextmanager
 import logging
 import sys
 
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from core.http import JsonFormatter, RequestContext, http_error, validation_error, unexpected_error
+from vyos.rest_client import connection_pool
+
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from core.config import settings
 from core.dependencies import staging
 from core import audit
+from core.storage import connect
 from routers import auth, system, interfaces, routing, firewall, nat, dhcp, dns, configure, diagnostics, vpn
 from routers import services
 from routers import audit as audit_router
 from routers import ids, flow, adguard
 from routers import metrics
 
-logging.basicConfig(
-    stream=sys.stdout,
-    level=logging.INFO,
-    format='{"time": "%(asctime)s", "level": "%(levelname)s", "logger": "%(name)s", "msg": %(message)s}',
-)
+handler = logging.StreamHandler(sys.stdout)
+handler.setFormatter(JsonFormatter())
+logging.basicConfig(level=logging.INFO, handlers=[handler])
 
 audit.install()
 
@@ -33,15 +38,20 @@ async def lifespan(app):
         tasks.append(asyncio.create_task(metrics.recorder()))
     if settings.scheduled_backups:
         tasks.append(asyncio.create_task(configure.scheduler()))
-    try:
-        yield
-    finally:
-        for task in tasks:
-            task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
+    async with connection_pool():
+        try:
+            yield
+        finally:
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
 
 
 app = FastAPI(lifespan=lifespan, title="VyOS GUI API", version="1.6.0")
+
+app.add_exception_handler(StarletteHTTPException, http_error)
+app.add_exception_handler(RequestValidationError, validation_error)
+app.add_exception_handler(Exception, unexpected_error)
 
 app.add_middleware(
     CORSMiddleware,
@@ -49,7 +59,9 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Request-ID"],
 )
+app.add_middleware(RequestContext)
 
 app.include_router(staging)
 app.include_router(auth.router)
@@ -79,7 +91,7 @@ async def health():
 @app.get("/readyz")
 def readiness() -> dict[str, str]:
     try:
-        with audit.database() as db:
+        with connect(timeout=2) as db:
             db.execute("SELECT id FROM audit LIMIT 1")
     except (OSError, sqlite3.Error):
         raise HTTPException(503, "Application storage unavailable") from None
@@ -92,9 +104,8 @@ async def router_health(
 ) -> dict[str, bool]:
     try:
         async with asyncio.timeout(10):
-            hostname = await asyncio.to_thread(monitor.ssh._exec, "hostname")
-            if hostname:
-                return {"reachable": True}
+            await monitor.ping()
+            return {"reachable": True}
     except Exception:
         pass
     raise HTTPException(503, "Router unavailable")

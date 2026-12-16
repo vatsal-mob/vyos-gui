@@ -2,9 +2,7 @@
 Unified VyOS client: REST-first, SSH fallback.
 All methods are async; SSH calls run in a thread executor.
 """
-import asyncio
 import logging
-from functools import partial
 from typing import Any
 
 from fastapi import HTTPException
@@ -12,6 +10,7 @@ from core import confirmations, snapshots
 from vyos import review, timed
 from vyos.models import VyOSCredentials, VyOSResponse
 from vyos.rest_client import VyOSRESTClient, RESTClientError
+from vyos.transport import run_ssh
 from vyos.ssh_client import VyOSSSHClient, SSHClientError, SaveUnconfirmed
 
 logger = logging.getLogger(__name__)
@@ -30,8 +29,7 @@ class VyOSClient:
         self._ssh = VyOSSSHClient(creds)
 
     async def _run_ssh(self, fn, *args, **kwargs):
-        loop = asyncio.get_event_loop()
-        return await loop.run_in_executor(None, partial(fn, *args, **kwargs))
+        return await run_ssh(fn, *args, **kwargs)
 
     async def retrieve(self, path: list[str]) -> Any:
         """Get a config value at path."""

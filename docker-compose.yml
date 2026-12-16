@@ -1,11 +1,18 @@
+x-logging: &app-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   backend:
     build: ./backend
     ports:
-      - "8000:8000"
+      - "${VYOS_GUI_API_BIND:-0.0.0.0}:8000:8000"
     env_file: .env
     volumes:
       - ./data:/app/data
+    logging: *app-logging
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/readyz')"]
@@ -16,8 +23,9 @@ services:
   frontend:
     build: ./frontend
     ports:
-      - "3000:3000"
+      - "${VYOS_GUI_WEB_BIND:-0.0.0.0}:3000:3000"
     depends_on:
       backend:
         condition: service_healthy
+    logging: *app-logging
     restart: unless-stopped

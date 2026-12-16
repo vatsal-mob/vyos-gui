@@ -58,7 +58,7 @@ def test_configure_raises_on_not_valid_output(mock_ssh_class, creds):
     mock_instance.invoke_shell.return_value = channel
 
     from vyos.ssh_client import _pool
-    _pool[(creds.host, creds.port, creds.ssh_user)] = mock_instance
+    _pool[VyOSSSHClient(creds)._pool_key] = mock_instance
 
     client = VyOSSSHClient(creds)
     with pytest.raises(SSHClientError, match="Configure error"):
@@ -88,7 +88,7 @@ def test_connection_pool_reuses_connection(mock_ssh_class, creds):
 
     # Simulate _get_connection storing in pool
     from vyos.ssh_client import _pool
-    pool_key = (creds.host, creds.port, creds.ssh_user)
+    pool_key = VyOSSSHClient(creds)._pool_key
     _pool[pool_key] = mock_instance
 
     conn1 = client1._get_connection()
@@ -101,7 +101,7 @@ def test_connection_pool_reuses_connection(mock_ssh_class, creds):
 def test_clear_pool_closes_connections(creds):
     from vyos.ssh_client import _pool
     mock_conn = MagicMock()
-    pool_key = (creds.host, creds.port, creds.ssh_user)
+    pool_key = VyOSSSHClient(creds)._pool_key
     _pool[pool_key] = mock_conn
 
     clear_pool()

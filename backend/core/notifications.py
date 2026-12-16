@@ -3,12 +3,11 @@ import json
 import sqlite3
 import time
 from collections.abc import Iterator
-from contextlib import closing, contextmanager
-from pathlib import Path
+from contextlib import contextmanager
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from core.config import settings
+from core.storage import connect
 
 
 class Thresholds(BaseModel):
@@ -29,15 +28,8 @@ LABELS = {"cpu_percent": "CPU", "memory_percent": "Memory", "disk_percent": "Dis
 
 @contextmanager
 def database() -> Iterator[sqlite3.Connection]:
-    path = Path(settings.history_path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with closing(sqlite3.connect(path)) as db, db:
+    with connect() as db:
         db.row_factory = sqlite3.Row
-        db.execute("CREATE TABLE IF NOT EXISTS notices (id INTEGER PRIMARY KEY AUTOINCREMENT,"
-                   "router TEXT, ts INTEGER, category TEXT, message TEXT, seen INTEGER DEFAULT 0)")
-        db.execute("CREATE INDEX IF NOT EXISTS notices_by_router ON notices(router,id)")
-        db.execute("CREATE TABLE IF NOT EXISTS operations (router TEXT PRIMARY KEY,"
-                   "limits TEXT DEFAULT '{}', active TEXT DEFAULT '{}', observed TEXT DEFAULT '{}')")
         yield db
 
 

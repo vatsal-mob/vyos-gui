@@ -245,7 +245,7 @@ def metrics_ssh(monkeypatch):
         "set service dhcp-server shared-network-name LAN subnet 192.0.2.0/24 "
         "static-mapping tv mac-address 'aa:bb:cc:dd:ee:04'\nCONFIG_DONE"
     )
-    def fake(command):
+    def fake(command, **kwargs):
         if "LEASES_DONE" in command:
             return leases
         if command == "hostname":
@@ -286,11 +286,19 @@ def test_public_metrics(client, metrics_ssh, monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_concurrent_metrics(metrics_ssh, monkeypatch):
+@pytest.mark.parametrize("login_override", [False, True])
+async def test_concurrent_metrics(metrics_ssh, login_override):
     import asyncio
     from routers import metrics
+    from vyos.client import VyOSClient
 
-    results = await asyncio.gather(*(metrics.glances() for _ in range(5)))
+    if login_override:
+        creds = metrics.configured().model_copy(update={"host": "192.0.2.100"})
+        client = VyOSClient(creds)
+        requests = [metrics.live(metrics.selected(client)) for _ in range(24)]
+    else:
+        requests = [metrics.glances() for _ in range(24)]
+    results = await asyncio.gather(*requests)
     assert all(result == results[0] for result in results)
     assert metrics_ssh.call_count == 3
 
@@ -337,15 +345,19 @@ async def test_wan_override_and_outage(metrics_ssh, monkeypatch):
     from fastapi import HTTPException
 
     monkeypatch.setattr(settings, "wan_interface", "pppoe0")
+    clock = MagicMock(return_value=100)
+    monkeypatch.setattr(metrics, "monotonic", clock)
     monitor = metrics.default
     result = await monitor.read()
     assert result["wan"] == "pppoe0" and result["download_mbps"] is None
     original = metrics_ssh.side_effect
     metrics_ssh.side_effect = RuntimeError("offline")
+    clock.return_value = 105
     with pytest.raises(HTTPException) as error:
         await monitor.read(0)
     assert error.value.status_code == 503
     metrics_ssh.side_effect = original
+    clock.return_value = 115
     assert (await monitor.read(0))["reachable"]
 
 

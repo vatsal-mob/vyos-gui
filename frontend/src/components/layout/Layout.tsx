@@ -5,15 +5,28 @@ import { Menu, X, PanelLeft } from "lucide-react";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 import CommitBanner from "../shared/CommitBanner";
-import CommandPalette from "../shared/CommandPalette";
+import { navItems } from "../../lib/navigation";
+import { useNavigation } from "../../store/navigation";
+import PageBoundary from "../shared/PageBoundary";
 
 export default function Layout() {
   const [open, setOpen] = useState(false);
   const [collapsed, collapse] = useState(false);
   const location = useLocation();
+  const visit = useNavigation((state) => state.visit);
   useEffect(() => setOpen(false), [location]);
+  useEffect(() => {
+    if (navItems.some((item) => item.to === location.pathname))
+      visit(location.pathname);
+  }, [location.pathname, visit]);
   return (
     <div className="flex h-dvh overflow-hidden">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-card focus:p-3"
+      >
+        Skip to content
+      </a>
       {!collapsed && (
         <div className="hidden lg:flex">
           <Sidebar />
@@ -56,12 +69,17 @@ export default function Layout() {
             <Topbar />
           </div>
         </div>
-        <main className="flex-1 overflow-auto p-3 sm:p-6 pb-20">
-          <Outlet />
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="flex-1 overflow-auto p-3 sm:p-6 pb-20"
+        >
+          <PageBoundary key={location.pathname}>
+            <Outlet />
+          </PageBoundary>
         </main>
         <CommitBanner />
       </div>
-      <CommandPalette />
     </div>
   );
 }

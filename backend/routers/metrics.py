@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from core.config import settings
 from vyos.models import VyOSCredentials
 from vyos.ssh_client import VyOSSSHClient
+from vyos.transport import run_ssh
 
 router = APIRouter(prefix="/api/metrics", tags=["metrics"])
 CACHE_SECONDS = 15
@@ -61,34 +62,54 @@ class Cached:
         self.lock = asyncio.Lock()
         self.updated = None
         self.value = None
+        self.failures = 0
 
     async def read(self, collect, ttl):
         async with self.lock:
-            if self.updated is None or monotonic() - self.updated >= ttl:
+            interval = max(ttl, min(60, 5 * 2 ** self.failures)) if self.failures else ttl
+            if self.updated is None or monotonic() - self.updated >= interval:
                 try:
                     self.value = await collect()
+                    self.failures = 0
                 except Exception as exc:
                     logging.warning("Monitoring failed (%s)", type(exc).__name__)
                     self.value = None
+                    self.failures = min(4, self.failures + 1)
                 self.updated = monotonic()
             return self.value
 
 
-class Monitor:
-    def __init__(self, creds):
-        self.ssh = VyOSSSHClient(creds)
+class MonitorState:
+    def __init__(self):
         self.devices = Cached()
         self.live = Cached()
+        self.health = Cached()
         self.baseline = {}
 
+
+class Monitor:
+    def __init__(self, creds, state=None):
+        self.ssh = VyOSSSHClient(creds)
+        self.state = state if state is not None else MonitorState()
+        self.devices = self.state.devices
+        self.live = self.state.live
+        self.baseline = self.state.baseline
+
     async def inventory(self):
-        return await self.devices.read(lambda: asyncio.to_thread(self.ssh.get_devices), 29)
+        return await self.devices.read(lambda: run_ssh(self.ssh.get_devices), 29)
+
+    async def ping(self):
+        start = monotonic()
+        hostname = await run_ssh(self.ssh._exec, "hostname", timeout=8)
+        if not hostname:
+            raise HTTPException(503, "Router unavailable")
+        return round((monotonic() - start) * 1000, 1)
 
     async def collect(self):
-        start = monotonic()
-        health = await asyncio.to_thread(self.ssh._exec, "hostname")
-        latency = round((monotonic() - start) * 1000, 1)
-        raw = await asyncio.to_thread(self.ssh.get_metrics)
+        latency = await self.state.health.read(self.ping, 4)
+        if latency is None:
+            raise HTTPException(503, "Router unavailable")
+        raw = await run_ssh(self.ssh.get_metrics)
         now = monotonic()
         counters = raw.pop("counters")
         links = raw.pop("links")
@@ -108,7 +129,7 @@ class Monitor:
         self.baseline["sample"] = (counters, now)
         edge = next((item for item in traffic if item["name"] == wan), {})
         raw.update(wan=wan, traffic=traffic, sampled_at=time(), reachable=True,
-                   router_latency_ms=latency if health else None,
+                   router_latency_ms=latency,
                    interfaces_up=sum(links.values()) if links else None,
                    interfaces_down=len(links)-sum(links.values()) if links else None,
                    download_mbps=edge.get("rx"), upload_mbps=edge.get("tx"))
@@ -131,19 +152,17 @@ def configured():
 default = Monitor(configured())
 
 
-# Store only the previous counters for login overrides, never their credentials.
+# Share bounded cache state per credential fingerprint.
 @lru_cache(maxsize=32)
-def prior_counters(identity: bytes):
-    return {}
+def monitor_state(identity: bytes) -> MonitorState:
+    return MonitorState()
 
 
 def selected(client: VyOSClient = Depends(get_vyos_client)) -> Monitor:
     if client.creds == configured():
         return default
-    monitor = Monitor(client.creds)
     identity = sha256(client.creds.model_dump_json().encode()).digest()
-    monitor.baseline = prior_counters(identity)
-    return monitor
+    return Monitor(client.creds, monitor_state(identity))
 
 
 @router.get("/glances")
@@ -226,7 +245,7 @@ async def record_once() -> None:
         probe = {}
         if settings.wan_probe_target:
             try:
-                raw = await asyncio.to_thread(default.ssh._exec,
+                raw = await run_ssh(default.ssh._exec,
                     f"LC_ALL=C ping -n -c 5 -W 1 -w 8 {settings.wan_probe_target}", timeout=10)
                 probe = probe_result(raw)
             except Exception:
@@ -248,13 +267,13 @@ async def record_devices(reachable: bool) -> None:
     traffic = {}
     if reachable:
         try:
-            raw = await asyncio.to_thread(
+            raw = await run_ssh(
                 default.ssh._exec,
                 "ip -j -d link show type vlan; echo VLAN_DONE; "
                 "ip -4 neigh show nud reachable && echo NEIGH_DONE", timeout=8)
             observed = devices.neighbours(raw)
             if observed and settings.device_flow_enabled:
-                flows = await asyncio.to_thread(default.ssh.show_flow_accounting)
+                flows = await run_ssh(default.ssh.show_flow_accounting)
                 traffic = devices.flow_bytes(flows, observed)
         except Exception:
             logging.warning("Optional device telemetry unavailable")

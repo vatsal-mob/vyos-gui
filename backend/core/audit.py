@@ -4,20 +4,15 @@ import logging
 import sqlite3
 import time
 from collections.abc import Iterator
-from contextlib import closing, contextmanager
-from pathlib import Path
+from contextlib import contextmanager
 
+from core.storage import connect
 from core.config import settings
 
 
 @contextmanager
 def database() -> Iterator[sqlite3.Connection]:
-    path = Path(settings.history_path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with closing(sqlite3.connect(path, timeout=2)) as db, db:
-        db.execute("CREATE TABLE IF NOT EXISTS audit "
-                   "(id INTEGER PRIMARY KEY, created REAL NOT NULL, data TEXT NOT NULL)")
-        db.execute("CREATE INDEX IF NOT EXISTS audit_time ON audit(created)")
+    with connect(timeout=2) as db:
         cutoff = time.time() - settings.audit_retention_days * 86400
         db.execute("DELETE FROM audit WHERE created <= ?", (cutoff,))
         yield db

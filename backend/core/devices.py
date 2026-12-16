@@ -90,16 +90,6 @@ def flow_bytes(raw: str, observed: dict) -> dict[str, int]:
 @contextmanager
 def database() -> Iterator[sqlite3.Connection]:
     with notifications.database() as db:
-        db.execute("CREATE TABLE IF NOT EXISTS devices (router TEXT, mac TEXT, profile TEXT, "
-                   "first_seen INTEGER, last_seen INTEGER, addresses TEXT DEFAULT '[]', "
-                   "observed INTEGER DEFAULT 0, PRIMARY KEY(router,mac))")
-        db.execute("CREATE TABLE IF NOT EXISTS device_events (router TEXT, mac TEXT, ts INTEGER, "
-                   "addresses TEXT, PRIMARY KEY(router,mac,ts))")
-        db.execute("CREATE TABLE IF NOT EXISTS device_traffic (router TEXT, mac TEXT, ts INTEGER, "
-                   "bytes INTEGER, PRIMARY KEY(router,mac,ts))")
-        db.execute("CREATE TABLE IF NOT EXISTS device_scan (router TEXT PRIMARY KEY, ts INTEGER)")
-        for table in ("device_events", "device_traffic"):
-            db.execute(f"CREATE INDEX IF NOT EXISTS {table}_ts ON {table}(ts)")
         yield db
 
 

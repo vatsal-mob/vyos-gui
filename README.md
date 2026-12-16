@@ -92,6 +92,10 @@ docker compose up -d
 
 Open **http://localhost:3000** and log in.
 
+## Production deployment
+
+Use a single backend and persistent storage for a single router. See the [deployment guide](docs/deployment.md) for Docker Compose, Portainer Git settings, HTTPS, log rotation, and recovery.
+
 ## Architecture
 
 ```
@@ -336,7 +340,7 @@ Pull requests run backend unit and API integration tests, frontend checks and Ch
 
 Pushes to main publish the tested images with the commit SHA and `latest`. A matching release tag such as `v1.6.0` publishes both SHA and version tags. Update the frontend package and lockfile, app version, FastAPI version and both Portainer defaults together. Verify both version tags exist in GHCR before deploying. For an unreleased checkout, build locally or set `VYOS_GUI_VERSION` to an already published full commit SHA.
 
-Before upgrading, record the current image pair and take a snapshot. To roll back, set `VYOS_GUI_VERSION` to the previous release or commit SHA and redeploy both services together. If that release needs an older database, restore its snapshot into a new volume first. Verify readiness, login, history and audit access where supported. Keep newer data available for recovery.
+Before upgrading, record the current image pair and take a snapshot. SQLite schema migrations run transactionally when the backend first opens the database. To roll back, set `VYOS_GUI_VERSION` to the previous release or commit SHA and redeploy both services together. If that release needs an older database, restore its snapshot into a new volume first. Verify readiness, login, history and audit access where supported. Keep newer data available for recovery.
 
 ## Review and recovery
 

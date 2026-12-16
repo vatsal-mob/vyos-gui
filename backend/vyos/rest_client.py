@@ -1,12 +1,40 @@
 """httpx-based async wrapper for VyOS HTTP API."""
-import logging
+import asyncio
+from collections.abc import AsyncIterator
+from contextlib import AsyncExitStack, asynccontextmanager
+from http.cookiejar import CookieJar, DefaultCookiePolicy
 from typing import Any
 
 import httpx
 
 from vyos.models import VyOSCredentials, VyOSResponse
 
-logger = logging.getLogger(__name__)
+_pools: dict[asyncio.AbstractEventLoop, dict[bool, httpx.AsyncClient]] = {}
+
+
+class StatelessCookies(DefaultCookiePolicy):
+    def set_ok(self, cookie, request) -> bool:
+        return False
+
+
+def new_client(verify: bool) -> httpx.AsyncClient:
+    return httpx.AsyncClient(
+        verify=verify, timeout=httpx.Timeout(30, connect=10, pool=3),
+        cookies=CookieJar(policy=StatelessCookies()),
+        limits=httpx.Limits(max_connections=8, max_keepalive_connections=4),
+    )
+
+
+@asynccontextmanager
+async def connection_pool() -> AsyncIterator[None]:
+    loop = asyncio.get_running_loop()
+    async with AsyncExitStack() as stack:
+        _pools[loop] = {verify: await stack.enter_async_context(new_client(verify))
+                        for verify in (True, False)}
+        try:
+            yield
+        finally:
+            _pools.pop(loop, None)
 
 
 class RESTClientError(Exception):
@@ -20,8 +48,14 @@ class VyOSRESTClient:
         self._key = creds.api_key
         self._verify = creds.tls_verify
 
-    def _client(self) -> httpx.AsyncClient:
-        return httpx.AsyncClient(verify=self._verify, timeout=30.0)
+    @asynccontextmanager
+    async def _client(self) -> AsyncIterator[httpx.AsyncClient]:
+        pool = _pools.get(asyncio.get_running_loop())
+        if pool is not None:
+            yield pool[self._verify]
+        else:
+            async with new_client(self._verify) as client:
+                yield client
 
     async def _post(self, endpoint: str, data: dict[str, Any]) -> VyOSResponse:
         url = f"{self._base_url}/{endpoint.lstrip('/')}"
@@ -41,11 +75,11 @@ class VyOSRESTClient:
                 error=payload.get("error"),
             )
         except httpx.ConnectError as e:
-            raise RESTClientError(f"Cannot connect to VyOS API: {e}") from e
+            raise RESTClientError("Cannot connect to VyOS API") from e
         except httpx.HTTPStatusError as e:
-            raise RESTClientError(f"HTTP error {e.response.status_code}: {e}") from e
+            raise RESTClientError(f"VyOS API HTTP error {e.response.status_code}") from e
         except Exception as e:
-            raise RESTClientError(f"REST request failed: {e}") from e
+            raise RESTClientError(f"VyOS API request failed ({type(e).__name__})") from e
 
     async def retrieve(self, path: list[str]) -> VyOSResponse:
         """GET config node value."""

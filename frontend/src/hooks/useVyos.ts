@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "../api/client";
+import { pollInterval } from "../lib/polling";
 
 // --- System ---
 export function useSystemInfo() {
@@ -10,11 +11,23 @@ export function useSystemInfo() {
   });
 }
 
-export function useReachable() {
+export function useReachable(enabled = true) {
   return useQuery({
     queryKey: ["system", "reachable"],
-    queryFn: () => api.get("/system/reachable").then((r) => r.data),
-    refetchInterval: 10000,
+    queryFn: ({ signal }) =>
+      api
+        .get<{ reachable: boolean }>("/system/reachable", { signal })
+        .then((r) => r.data),
+    enabled,
+    retry: false,
+    refetchInterval: (query) =>
+      pollInterval(
+        10000,
+        Math.max(
+          query.state.fetchFailureCount,
+          Number(query.state.data?.reachable === false),
+        ),
+      ),
   });
 }
 
@@ -424,8 +437,11 @@ export function useFirewallLog(lines = 30) {
 export function useConntrack() {
   return useQuery({
     queryKey: ["diag", "conntrack"],
-    queryFn: () => api.get("/diag/conntrack").then((r) => r.data),
-    refetchInterval: 5000,
+    queryFn: ({ signal }) =>
+      api.get("/diag/conntrack", { signal }).then((r) => r.data),
+    retry: false,
+    refetchInterval: (query) =>
+      pollInterval(5000, query.state.fetchFailureCount),
   });
 }
 

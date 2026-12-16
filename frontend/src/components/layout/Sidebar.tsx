@@ -1,76 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { NavLink, useNavigate } from "react-router-dom";
-import {
-  Archive,
-  LayoutDashboard,
-  Network,
-  Route,
-  Shield,
-  ArrowLeftRight,
-  Server,
-  Globe,
-  Settings,
-  Activity,
-  KeyRound,
-  LogOut,
-  ToggleLeft,
-  ScrollText,
-  ClipboardList,
-  ShieldAlert,
-  Waves,
-  ShieldCheck,
-  Radio,
-} from "lucide-react";
+import { ChevronDown, ChevronRight, LogOut } from "lucide-react";
+import { adguard, navGroups, navItems } from "../../lib/navigation";
+import { useNavigation } from "../../store/navigation";
 import { cn } from "../../lib/utils";
 import api from "../../api/client";
 import { useAuthStore } from "../../store/auth";
 import { useAdGuardStatus } from "../../hooks/useVyos";
-
-const navGroups = [
-  {
-    label: "Overview",
-    items: [
-      { to: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
-      { to: "/devices", icon: Server, label: "Devices" },
-      { to: "/connections", icon: Activity, label: "Connections" },
-    ],
-  },
-  {
-    label: "Network",
-    items: [
-      { to: "/interfaces", icon: Network, label: "Interfaces" },
-      { to: "/routing", icon: Route, label: "Routing" },
-      { to: "/nat", icon: ArrowLeftRight, label: "NAT" },
-      { to: "/dhcp", icon: Server, label: "DHCP" },
-      { to: "/dns", icon: Globe, label: "DNS" },
-      { to: "/vpn", icon: KeyRound, label: "VPN" },
-    ],
-  },
-  {
-    label: "Security",
-    items: [
-      { to: "/firewall", icon: Shield, label: "Firewall" },
-      { to: "/ids", icon: ShieldAlert, label: "IDS Alerts" },
-    ],
-  },
-  {
-    label: "Observability",
-    items: [
-      { to: "/flow", icon: Waves, label: "Flow" },
-      { to: "/logs", icon: ScrollText, label: "Logs" },
-      { to: "/diagnostics", icon: Radio, label: "Diagnostics" },
-      { to: "/audit", icon: ClipboardList, label: "Audit Log" },
-    ],
-  },
-  {
-    label: "System",
-    items: [
-      { to: "/services", icon: ToggleLeft, label: "Services" },
-      { to: "/backups", icon: Archive, label: "Backups" },
-      { to: "/system", icon: Settings, label: "System" },
-    ],
-  },
-];
 
 export default function Sidebar() {
   const queryClient = useQueryClient();
@@ -78,6 +14,22 @@ export default function Sidebar() {
   const navigate = useNavigate();
   const { data: adguardStatus } = useAdGuardStatus();
   const adguardConfigured = adguardStatus?.configured ?? false;
+  const { favorites, recent, collapsed, toggleGroup } = useNavigation();
+  const byPath = new Map(
+    navItems
+      .filter((item) => adguardConfigured || item !== adguard)
+      .map((item) => [item.to, item]),
+  );
+  function saved(paths: string[]) {
+    return paths.flatMap((path) => byPath.get(path) ?? []);
+  }
+
+  const groups = [
+    { label: "Favorites", items: saved(favorites) },
+    ...navGroups,
+    { label: "Add-ons", items: adguardConfigured ? [adguard] : [] },
+    { label: "Recent pages", items: saved(recent) },
+  ].filter((group) => group.items.length);
 
   async function handleLogout() {
     await api.post("/auth/logout").catch(() => {});
@@ -92,65 +44,69 @@ export default function Sidebar() {
       <div className="flex h-12 items-center gap-2 px-4 border-b border-border">
         <div className="flex items-center justify-center w-6 h-6 bg-primary/10 border border-primary/30 rounded-sm">
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-            <path d="M2 2L6 10L10 2" stroke="hsl(199,95%,52%)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            <path
+              d="M2 2L6 10L10 2"
+              stroke="hsl(199,95%,52%)"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           </svg>
         </div>
         <div className="flex items-baseline gap-0.5">
-          <span className="font-display text-sm font-semibold tracking-tight text-primary">VyOS</span>
-          <span className="font-display text-sm font-light tracking-tight text-muted-foreground/70">GUI</span>
+          <span className="font-display text-sm font-semibold tracking-tight text-primary">
+            VyOS
+          </span>
+          <span className="font-display text-sm font-light tracking-tight text-muted-foreground/70">
+            GUI
+          </span>
         </div>
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto py-2">
-        {navGroups.map((group, gi) => (
-          <div key={group.label} className={cn("px-2", gi > 0 && "mt-1 pt-1 border-t border-border/60")}>
-            <p className="section-label px-2 pt-2 pb-1.5">
-              {group.label}
-            </p>
-            <div className="space-y-0.5">
-              {group.items.map(({ to, icon: Icon, label }) => (
-                <NavLink
-                  key={to}
-                  to={to}
-                  className={({ isActive }) =>
-                    cn(
-                      "nav-link flex items-center gap-2.5 rounded px-2 py-1.5 text-xs font-medium transition-all duration-150",
-                      isActive
-                        ? "nav-item-active bg-primary/8 text-primary"
-                        : "text-muted-foreground hover:bg-accent hover:text-foreground"
-                    )
-                  }
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
-                  {label}
-                </NavLink>
-              ))}
-            </div>
-          </div>
-        ))}
-
-        {adguardConfigured && (
-          <div className="mt-1 pt-1 border-t border-border/60 px-2">
-            <p className="section-label px-2 pt-2 pb-1.5">Add-ons</p>
-            <div className="space-y-0.5">
-              <NavLink
-                to="/adguard"
-                className={({ isActive }) =>
-                  cn(
-                    "flex items-center gap-2.5 rounded px-2 py-1.5 text-xs font-medium transition-all duration-150",
-                    isActive
-                      ? "nav-item-active bg-primary/8 text-primary"
-                      : "text-muted-foreground hover:bg-accent hover:text-foreground"
-                  )
-                }
+      <nav aria-label="Main navigation" className="flex-1 overflow-y-auto py-2">
+        {groups.map(({ label: group, items }, index) => {
+          const expanded = !collapsed.includes(group);
+          const Chevron = expanded ? ChevronDown : ChevronRight;
+          return (
+            <section
+              key={group}
+              className={cn("px-2", index > 0 && "sidebar-group")}
+            >
+              <button
+                className="section-label flex w-full items-center justify-between px-2 py-1.5"
+                aria-expanded={expanded}
+                onClick={() => toggleGroup(group)}
               >
-                <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-                AdGuard Home
-              </NavLink>
-            </div>
-          </div>
-        )}
+                {group}
+                <Chevron aria-hidden size={13} />
+              </button>
+              {expanded &&
+                items.map(({ to, icon: Icon, label }) => (
+                  <NavLink
+                    key={to}
+                    to={to}
+                    aria-label={
+                      group === "Favorites" || group === "Recent pages"
+                        ? `${group} · ${label}`
+                        : undefined
+                    }
+                    className={({ isActive }) =>
+                      cn(
+                        "nav-link flex items-center gap-2.5 rounded px-2 py-1.5 text-xs font-medium",
+                        isActive
+                          ? "nav-item-active bg-primary/8 text-primary"
+                          : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                      )
+                    }
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    {label}
+                  </NavLink>
+                ))}
+            </section>
+          );
+        })}
       </nav>
 
       {/* Footer */}

@@ -7,9 +7,23 @@ const api = axios.create({
   withCredentials: true,
 });
 
+api.interceptors.request.use((config) => {
+  if (config.method === "get") config.timeout ||= 45_000;
+  return config;
+});
+
+export function apiError(error: unknown, fallback: string) {
+  if (!axios.isAxiosError(error)) return fallback;
+  const body = error.response?.data;
+  const message = typeof body?.detail === "string" ? body.detail : fallback;
+  const id = body?.request_id;
+  return typeof id === "string" ? `${message} (Request ${id})` : message;
+}
+
 api.interceptors.response.use(
   (res) => {
-    if (Array.isArray(res.data?.staged)) usePendingStore.getState().add(res.data.staged);
+    if (Array.isArray(res.data?.staged))
+      usePendingStore.getState().add(res.data.staged);
     return res;
   },
   (error) => {
@@ -18,7 +32,7 @@ api.interceptors.response.use(
       window.location.href = "/login";
     }
     return Promise.reject(error);
-  }
+  },
 );
 
 export default api;
