@@ -21,7 +21,7 @@ class Metrics(BaseModel):
     memory_total: int = Field(gt=0)
     memory_used: int = Field(ge=0)
     uptime: str = Field(min_length=1)
-    connected_devices: int = Field(ge=0)
+    connected_devices: int | None = Field(ge=0)
     load_1m: float = Field(ge=0)
     load_5m: float = Field(ge=0)
     load_15m: float = Field(ge=0)

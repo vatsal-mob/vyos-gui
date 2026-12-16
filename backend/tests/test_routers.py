@@ -247,10 +247,13 @@ def metrics_ssh(monkeypatch):
     monkeypatch.setattr(metrics, "_snapshot", None)
     with patch.object(metrics.VyOSSSHClient, "_exec", return_value=(
         "87.5\n4096 1024\nup 2 days\n0.24 0.31 0.28\n"
-        "192.0.2.1 dev eth1 lladdr aa:bb:cc:dd:ee:01 REACHABLE\n"
-        "fe80::1 dev eth1 lladdr aa:bb:cc:dd:ee:01 DELAY\n"
-        "192.0.2.2 dev eth1 lladdr aa:bb:cc:dd:ee:02 PROBE\n"
-        "192.0.2.3 dev eth1 lladdr aa:bb:cc:dd:ee:03 STALE\nEND"
+        "192.0.2.1 aa:bb:cc:dd:ee:01 active\n"
+        "192.0.2.2 aa:bb:cc:dd:ee:02 expired\n"
+        "192.0.2.3 aa:bb:cc:dd:ee:03 ACTIVE\nLEASES_DONE\n"
+        "set service dhcp-server shared-network-name LAN subnet 192.0.2.0/24 "
+        "static-mapping pc mac 'AA:BB:CC:DD:EE:01'\n"
+        "set service dhcp-server shared-network-name LAN subnet 192.0.2.0/24 "
+        "static-mapping tv mac-address 'aa:bb:cc:dd:ee:04'\nCONFIG_DONE"
     )) as ssh:
         yield ssh
 
@@ -263,7 +266,7 @@ def test_public_metrics(client, metrics_ssh, monkeypatch):
         assert response.json() == {
             "cpu_percent": 12.5, "memory_total": 4096, "memory_used": 1024,
             "memory_percent": 25.0, "uptime": "up 2 days",
-            "connected_devices": 2,
+            "connected_devices": 3,
             "load_1m": 0.24, "load_5m": 0.31, "load_15m": 0.28,
         }
         assert client.get(url).json() == response.json()
@@ -291,6 +294,11 @@ async def test_concurrent_metrics(metrics_ssh, monkeypatch):
     metrics_ssh.assert_called_once()
 
 
-def test_empty_neighbors(client, metrics_ssh):
-    metrics_ssh.return_value = "98\n4096 512\nup 1 day\n0 0 0\nEND"
+def test_empty_dhcp(client, metrics_ssh):
+    metrics_ssh.return_value = "98\n4096 512\nup 1 day\n0 0 0\nLEASES_DONE\nCONFIG_DONE"
     assert client.get("/api/metrics/glances").json()["connected_devices"] == 0
+
+
+def test_missing_dhcp_data(client, metrics_ssh):
+    metrics_ssh.return_value = "98\n4096 512\nup 1 day\n0 0 0\nCONFIG_DONE"
+    assert client.get("/api/metrics/glances").json()["connected_devices"] is None

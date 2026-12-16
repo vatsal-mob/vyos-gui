@@ -150,10 +150,10 @@ GUI login. It caches results for 15 seconds per worker, including HTTP 503
 responses when collection fails. Memory totals and usage are in bytes.
 Load averages cover 1, 5 and 15 minutes.
 
-`connected_devices` estimates active devices by counting unique MAC addresses
-across all interfaces in the router's IPv4 and IPv6 neighbor tables (REACHABLE,
-DELAY or PROBE). It can include upstream gateways and miss idle clients.
-Only the count is published.
+`connected_devices` counts unique MAC addresses across active DHCPv4 leases
+and static DHCP reservations in all pools. A reserved device counts even when
+offline. A device with both a reservation and a lease counts once. The endpoint
+returns only the count, or `null` if either DHCP command fails.
 
 Add this [Custom API widget](https://gethomepage.dev/widgets/services/customapi/)
 to Homepage's `services.yaml`. Replace `vyos-gui` with a hostname reachable
@@ -181,7 +181,7 @@ from Homepage for `url` and from your browser for `href`. No Glances server is r
               label: Uptime
               format: text
             - field: connected_devices
-              label: Devices
+              label: DHCP Devices
               format: number
             - field: load_1m
               label: Load

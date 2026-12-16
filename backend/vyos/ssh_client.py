@@ -159,6 +159,24 @@ class VyOSSSHClient:
         self._exec(f"reboot in {delay_seconds // 60 or 1}")
         return True
 
+    @staticmethod
+    def _count_dhcp_devices(rows: list[str]) -> int | None:
+        """Count unique active IPv4 leases and configured reservations."""
+        if "LEASES_DONE" not in rows or not rows or rows[-1] != "CONFIG_DONE":
+            return None
+        split = rows.index("LEASES_DONE")
+        mac = r"([0-9a-f]{2}(?::[0-9a-f]{2}){5})"
+        lease = re.compile(r"^\s*(?:\d{1,3}\.){3}\d{1,3}\s+" + mac + r"\s+active\b", re.I)
+        reservation = re.compile(
+            r"\bstatic-mapping\s+.+?\s+mac(?:-address)?\s+['\"]?" + mac + r"['\"]?\s*$",
+            re.I,
+        )
+        devices = {m[1].lower() for row in rows[:split] if (m := lease.match(row))}
+        devices.update(
+            m[1].lower() for row in rows[split + 1:] if (m := reservation.search(row))
+        )
+        return len(devices)
+
     def get_metrics(self) -> dict[str, Any]:
         """Collect only public counters in a single SSH round trip."""
         raw = self._exec(
@@ -166,18 +184,15 @@ class VyOSSSHClient:
             "top -bn2 -d 0.2 | awk '/Cpu[(]s[)]/ {idle=$8} END {print idle}'; "
             "free -b | awk 'NR==2 {print $2, $3}'; "
             "uptime -p; cut -d ' ' -f1-3 /proc/loadavg; "
-            "ip neigh show nud reachable nud delay nud probe && echo END"
+            "op=/opt/vyatta/bin/vyatta-op-cmd-wrapper; "
+            'if [ ! -x "$op" ]; then op=; fi; '
+            "$op show dhcp server leases && echo LEASES_DONE; "
+            "$op show configuration commands | "
+            "awk '/^set service dhcp-server .* static-mapping / {print}'; "
+            'test "${PIPESTATUS[0]}" = 0 && echo CONFIG_DONE'
         )
-        idle, memory, uptime, load, *neighbors, marker = raw.splitlines()
-        if marker != "END":
-            raise ValueError("Missing neighbor data")
-        # Count each active MAC once across IPv4 and IPv6 addresses.
-        devices = {
-            match[1].lower()
-            for line in neighbors
-            if (match := re.search(r"\blladdr\s+([0-9a-fA-F:]+)\s+", line))
-            and line.endswith(("REACHABLE", "DELAY", "PROBE"))
-        }
+        idle, memory, uptime, load, *rows = raw.splitlines()
+        devices = self._count_dhcp_devices(rows)
         total, used = map(int, memory.split())
         short, medium, long = map(float, load.split())
         if used > total or not uptime.startswith("up "):
@@ -191,7 +206,7 @@ class VyOSSSHClient:
             "load_1m": short,
             "load_5m": medium,
             "load_15m": long,
-            "connected_devices": len(devices),
+            "connected_devices": devices,
         }
 
     def get_system_info(self) -> dict[str, Any]:
