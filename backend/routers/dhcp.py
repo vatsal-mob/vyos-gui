@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from core.dependencies import get_vyos_client
+from core.dependencies import get_vyos_client, staging
 from routers.metrics import Monitor, selected
 from vyos.client import VyOSClient
 from vyos.models import DHCPPool, DHCPLease, DHCPStaticMapping
@@ -118,6 +118,7 @@ async def list_leases(client: Annotated[VyOSClient, Depends(get_vyos_client)]):
 
 
 @router.post("/pools")
+@staging.post("/dhcp/pools")
 async def create_pool(pool: DHCPPool, client: Annotated[VyOSClient, Depends(get_vyos_client)]):
     base = ["service", "dhcp-server", "shared-network-name", pool.name, "subnet", pool.subnet]
     commands = []
@@ -132,7 +133,9 @@ async def create_pool(pool: DHCPPool, client: Annotated[VyOSClient, Depends(get_
         commands.append({"op": "set", "path": base + ["option", "name-server"], "value": dns})
     commands.append({"op": "set", "path": base + ["lease"], "value": str(pool.lease)})
     try:
-        await client.configure(commands)
+        result = await client.configure(commands)
+        if isinstance(result, dict):
+            return result
         logger.info('{"event": "dhcp_pool_create", "pool": "%s"}', pool.name)
         return {"status": "ok"}
     except Exception as e:
@@ -140,10 +143,13 @@ async def create_pool(pool: DHCPPool, client: Annotated[VyOSClient, Depends(get_
 
 
 @router.delete("/pools/{name}")
+@staging.delete("/dhcp/pools/{name}")
 async def delete_pool(name: str, client: Annotated[VyOSClient, Depends(get_vyos_client)]):
     commands = [{"op": "delete", "path": ["service", "dhcp-server", "shared-network-name", name]}]
     try:
-        await client.configure(commands)
+        result = await client.configure(commands)
+        if isinstance(result, dict):
+            return result
         logger.info('{"event": "dhcp_pool_delete", "pool": "%s"}', name)
         return {"status": "ok"}
     except Exception as e:
@@ -178,6 +184,7 @@ async def list_static_mappings(client: Annotated[VyOSClient, Depends(get_vyos_cl
 
 
 @router.post("/static-mapping")
+@staging.post("/dhcp/static-mapping")
 async def create_static_mapping(
     mapping: DHCPStaticMapping,
     client: Annotated[VyOSClient, Depends(get_vyos_client)],
@@ -204,7 +211,9 @@ async def create_static_mapping(
         {"op": "set", "path": base + ["mac"], "value": mapping.mac},
     ]
     try:
-        await client.configure(commands)
+        result = await client.configure(commands)
+        if isinstance(result, dict):
+            return result
         logger.info(
             '{"event": "dhcp_static_mapping_create", "pool": "%s", "name": "%s", "ip": "%s"}',
             mapping.pool, mapping.name, mapping.ip,
@@ -215,6 +224,7 @@ async def create_static_mapping(
 
 
 @router.delete("/static-mapping/{pool}/{name}")
+@staging.delete("/dhcp/static-mapping/{pool}/{name}")
 async def delete_static_mapping(
     pool: str,
     name: str,
@@ -240,7 +250,9 @@ async def delete_static_mapping(
         ],
     }]
     try:
-        await client.configure(commands)
+        result = await client.configure(commands)
+        if isinstance(result, dict):
+            return result
         logger.info('{"event": "dhcp_static_mapping_delete", "pool": "%s", "name": "%s"}', pool, name)
         return {"status": "ok"}
     except Exception as e:

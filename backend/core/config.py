@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     metrics_enabled: bool = True
     wan_interface: str = ""
     history_enabled: bool = False
+    scheduled_backups: bool = False
     history_path: str = "data/metrics.sqlite3"
     audit_retention_days: int = Field(default=180, ge=1, le=3650)
     cookie_secure: bool = Field(default=False, description="Set True when serving over HTTPS")

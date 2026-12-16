@@ -5,7 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from core.dependencies import get_vyos_client
+from core.dependencies import get_vyos_client, staging
 from vyos.client import VyOSClient
 from vyos.models import WireGuardInterface, WireGuardPeer
 
@@ -112,6 +112,7 @@ async def get_openvpn_status(client: Annotated[VyOSClient, Depends(get_vyos_clie
 
 
 @router.post("/wireguard/{name}/peer")
+@staging.post("/vpn/wireguard/{name}/peer")
 async def add_peer(
     name: str,
     peer: WireGuardPeer,
@@ -132,7 +133,9 @@ async def add_peer(
     if peer.preshared_key:
         commands.append({"op": "set", "path": base + ["preshared-key"], "value": peer.preshared_key})
     try:
-        await client.configure(commands)
+        result = await client.configure(commands)
+        if isinstance(result, dict):
+            return result
         logger.info('{"event": "wg_peer_add", "iface": "%s", "peer": "%s"}', name, peer.name)
         return {"status": "ok"}
     except Exception as e:
@@ -140,6 +143,7 @@ async def add_peer(
 
 
 @router.delete("/wireguard/{name}/peer/{peer_name}")
+@staging.delete("/vpn/wireguard/{name}/peer/{peer_name}")
 async def delete_peer(
     name: str,
     peer_name: str,
@@ -149,7 +153,9 @@ async def delete_peer(
         raise HTTPException(status_code=400, detail="Interface name must match wgN")
     commands = [{"op": "delete", "path": ["interfaces", "wireguard", name, "peer", peer_name]}]
     try:
-        await client.configure(commands)
+        result = await client.configure(commands)
+        if isinstance(result, dict):
+            return result
         logger.info('{"event": "wg_peer_delete", "iface": "%s", "peer": "%s"}', name, peer_name)
         return {"status": "ok"}
     except Exception as e:

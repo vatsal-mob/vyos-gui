@@ -5,7 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from core.dependencies import get_vyos_client
+from core.dependencies import get_vyos_client, staging
 from vyos.client import VyOSClient
 from vyos.models import ConfigureBatch, InterfaceInfo
 
@@ -130,6 +130,7 @@ async def get_interface(name: str, client: Annotated[VyOSClient, Depends(get_vyo
 
 
 @router.patch("/{name}")
+@staging.patch("/interfaces/{name}")
 async def update_interface(
     name: str,
     payload: ConfigureBatch,
@@ -139,7 +140,9 @@ async def update_interface(
         raise HTTPException(status_code=400, detail="Invalid interface name")
     commands = [cmd.model_dump() for cmd in payload.commands]
     try:
-        await client.configure(commands)
+        result = await client.configure(commands)
+        if isinstance(result, dict):
+            return result
         logger.info('{"event": "interface_update", "interface": "%s", "commands": %d}', name, len(commands))
         return {"status": "ok"}
     except Exception as e:

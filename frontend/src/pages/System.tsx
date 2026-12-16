@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { useState } from "react";
 import {
   useHostname,
   useSetHostname,
@@ -10,13 +11,12 @@ import {
   useReboot,
   usePoweroff,
   useConfig,
-  useRestoreConfig,
 } from "../hooks/useVyos";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { APP_VERSION } from "../lib/version";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
-import { Loader2, Trash2, Plus, RefreshCw, PowerOff, FileText, Download, Upload } from "lucide-react";
+import { Loader2, Trash2, Plus, RefreshCw, PowerOff, FileText, Archive } from "lucide-react";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -54,11 +54,6 @@ export default function System() {
   const config = useConfig();
   const [showConfig, setShowConfig] = useState(false);
 
-  // Config restore
-  const restoreConfig = useRestoreConfig();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [restoreStatus, setRestoreStatus] = useState<string>("");
-
   function handleAddNTP() {
     const servers = [...(ntpData?.servers ?? []), ntpInput.trim()].filter(Boolean);
     setNTP.mutate(servers, { onSuccess: () => setNtpInput("") });
@@ -67,31 +62,6 @@ export default function System() {
   function handleRemoveNTP(s: string) {
     const servers = (ntpData?.servers ?? []).filter((x: string) => x !== s);
     setNTP.mutate(servers);
-  }
-
-  function handleDownloadConfig() {
-    config.refetch().then((result) => {
-      const text = result.data?.config ?? "";
-      const blob = new Blob([text], { type: "text/plain" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "vyos-config.txt";
-      a.click();
-      URL.revokeObjectURL(url);
-    });
-  }
-
-  function handleRestoreFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setRestoreStatus("Uploading…");
-    restoreConfig.mutate(file, {
-      onSuccess: () => setRestoreStatus("Config restored successfully."),
-      onError: (err) => setRestoreStatus(`Error: ${String(err)}`),
-    });
-    // Reset input so the same file can be selected again
-    e.target.value = "";
   }
 
   return (
@@ -113,7 +83,7 @@ export default function System() {
             onClick={() => setHostname.mutate(hostname, { onSuccess: () => setHostnameInput("") })}
             disabled={!hostname || setHostname.isPending}
           >
-            {setHostname.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Set"}
+            {setHostname.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Stage hostname"}
           </Button>
         </div>
       </Section>
@@ -200,44 +170,9 @@ export default function System() {
 
       {/* Backup & Restore */}
       <Section title="Backup & Restore">
-        <div className="flex flex-wrap gap-3">
-          <Button
-            variant="outline"
-            onClick={handleDownloadConfig}
-            disabled={config.isFetching}
-          >
-            {config.isFetching ? (
-              <Loader2 className="h-4 w-4 animate-spin mr-1" />
-            ) : (
-              <Download className="h-4 w-4 mr-1" />
-            )}
-            Download Config
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={restoreConfig.isPending}
-          >
-            {restoreConfig.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin mr-1" />
-            ) : (
-              <Upload className="h-4 w-4 mr-1" />
-            )}
-            Restore Config
-          </Button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".txt,.conf"
-            className="hidden"
-            onChange={handleRestoreFile}
-          />
-        </div>
-        {restoreStatus && (
-          <p className={`text-sm ${restoreStatus.startsWith("Error") ? "text-destructive" : "text-green-600"}`}>
-            {restoreStatus}
-          </p>
-        )}
+        <Button variant="outline" asChild>
+          <Link to="/backups"><Archive size={14} />Manage backups</Link>
+        </Button>
         <Button
           variant="outline"
           onClick={() => {
@@ -247,9 +182,10 @@ export default function System() {
           disabled={config.isFetching}
         >
           {config.isFetching ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <FileText className="h-4 w-4 mr-1" />}
-          View Config
+          View masked config
         </Button>
-        {showConfig && config.data && (
+        {showConfig && config.isError && <p role="alert" className="text-sm text-destructive">Could not read the running configuration.</p>}
+        {showConfig && config.isSuccess && (
           <pre className="mt-2 max-h-96 overflow-auto rounded border bg-muted p-3 text-xs">
             {config.data.config}
           </pre>

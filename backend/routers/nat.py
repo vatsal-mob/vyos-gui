@@ -5,7 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from core.dependencies import get_vyos_client
+from core.dependencies import get_vyos_client, staging
 from vyos.client import VyOSClient
 from vyos.models import NATRule
 
@@ -67,6 +67,7 @@ async def list_nat_rules(nat_type: str, client: Annotated[VyOSClient, Depends(ge
 
 
 @router.post("/{nat_type}")
+@staging.post("/nat/{nat_type}")
 async def add_nat_rule(nat_type: str, rule: NATRule, client: Annotated[VyOSClient, Depends(get_vyos_client)]):
     if not _TYPE_RE.match(nat_type):
         raise HTTPException(status_code=400, detail="nat_type must be 'source' or 'destination'")
@@ -95,7 +96,9 @@ async def add_nat_rule(nat_type: str, rule: NATRule, client: Annotated[VyOSClien
     if not commands:
         raise HTTPException(status_code=400, detail="No fields to set")
     try:
-        await client.configure(commands)
+        result = await client.configure(commands)
+        if isinstance(result, dict):
+            return result
         logger.info('{"event": "nat_rule_add", "type": "%s", "rule": %d}', nat_type, rule.rule_number)
         return {"status": "ok"}
     except Exception as e:
@@ -103,12 +106,15 @@ async def add_nat_rule(nat_type: str, rule: NATRule, client: Annotated[VyOSClien
 
 
 @router.delete("/{nat_type}/{rule_number}")
+@staging.delete("/nat/{nat_type}/{rule_number}")
 async def delete_nat_rule(nat_type: str, rule_number: int, client: Annotated[VyOSClient, Depends(get_vyos_client)]):
     if not _TYPE_RE.match(nat_type):
         raise HTTPException(status_code=400, detail="nat_type must be 'source' or 'destination'")
     commands = [{"op": "delete", "path": ["nat", nat_type, "rule", str(rule_number)]}]
     try:
-        await client.configure(commands)
+        result = await client.configure(commands)
+        if isinstance(result, dict):
+            return result
         logger.info('{"event": "nat_rule_delete", "type": "%s", "rule": %d}', nat_type, rule_number)
         return {"status": "ok"}
     except Exception as e:

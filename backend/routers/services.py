@@ -5,7 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from core.dependencies import get_vyos_client
+from core.dependencies import get_vyos_client, staging
 from vyos.client import VyOSClient
 
 router = APIRouter(prefix="/api/services", tags=["services"])
@@ -44,6 +44,7 @@ async def list_services(client: Annotated[VyOSClient, Depends(get_vyos_client)])
 
 
 @router.post("/{service}/enable")
+@staging.post("/services/{service}/enable")
 async def enable_service(
     service: str,
     client: Annotated[VyOSClient, Depends(get_vyos_client)],
@@ -52,7 +53,9 @@ async def enable_service(
         raise HTTPException(status_code=404, detail=f"Unknown service: {service}")
     path = SERVICES[service]
     try:
-        await client.configure([{"op": "set", "path": path}])
+        result = await client.configure([{"op": "set", "path": path}])
+        if isinstance(result, dict):
+            return result
         logger.info('{"event": "service_enable", "service": "%s"}', service)
         return {"status": "ok", "service": service, "enabled": True}
     except Exception as e:
@@ -60,6 +63,7 @@ async def enable_service(
 
 
 @router.post("/{service}/disable")
+@staging.post("/services/{service}/disable")
 async def disable_service(
     service: str,
     client: Annotated[VyOSClient, Depends(get_vyos_client)],
@@ -68,7 +72,9 @@ async def disable_service(
         raise HTTPException(status_code=404, detail=f"Unknown service: {service}")
     path = SERVICES[service]
     try:
-        await client.configure([{"op": "delete", "path": path}])
+        result = await client.configure([{"op": "delete", "path": path}])
+        if isinstance(result, dict):
+            return result
         logger.info('{"event": "service_disable", "service": "%s"}', service)
         return {"status": "ok", "service": service, "enabled": False}
     except Exception as e:

@@ -2,9 +2,9 @@
 
 ## Resume after restart
 
-Phase 1 is implemented and tested locally on `feature/production-foundations`. Publishing and hosted CI verification remain pending. Do not deploy the default Portainer pin until both v1.6.0 images exist in GHCR. See README.md for backup, release and rollback steps.
+Phase 1 reached main in `c5684a3` and hosted CI passed. Phase 2 adds staged configuration review and encrypted backup management. Timed commits and automatic rollback remain disabled pending compatibility testing. Do not deploy the default Portainer pin until both v1.6.0 images exist in GHCR. See README.md for backup, release and rollback steps.
 
-Local verification covered 47 backend tests, frontend lint, type checking, build, one Vitest test and 12 Chromium checks of Login and Audit at 375, 768 and 1440 pixels in both themes. Router failures and recovery were simulated. Both images built locally and passed the deployment smoke test. A SQLite snapshot restored into a clean directory matched the source snapshot byte for byte. No load test was performed.
+Phase 1 verification covered 47 backend tests, frontend lint, type checking, build, one Vitest test and 12 Chromium checks of Login and Audit at 375, 768 and 1440 pixels in both themes. Router failures and recovery were simulated. Both images built locally and passed the deployment smoke test. A SQLite snapshot restored into a clean directory matched the source snapshot byte for byte. No load test was performed.
 
 Preserve unrelated work and start new feature branches from current main. Use mocks for router interactions. Obtain explicit approval before changing router configuration.
 
@@ -44,17 +44,18 @@ Start with release and recovery infrastructure to support higher-impact configur
 - [x] Configure the missing local ESLint dependency and configuration. Add Vitest, React Testing Library and Playwright.
 - [x] Gate .github/workflows/docker-publish.yml on backend pytest, API integration tests, frontend type checking and build, lint, unit tests, browser tests and Docker builds.
 - [x] Configure matching frontend and backend release tags, retain commit tags, pin Portainer releases, run local deployment smoke tests and document rollback.
-- [ ] Verify hosted CI and publish both v1.6.0 images after release approval.
+- [ ] Publish both v1.6.0 images after release approval.
 
 ## Phase 2 — Configuration safety
 
-Extend frontend/src/components/shared/CommitBanner.tsx beyond the current count, Commit and Discard controls.
+Local verification covered 63 backend tests, lint, type checking, one frontend unit test, a production build, 18 Chromium tests and a Docker smoke test. Configuration changes and recovery were simulated at 375, 768 and 1440 pixels in both themes. Scheduled backups are opt-in. Live restore and rollback validation require separate approval.
 
-- [ ] Show a masked before-and-after diff, individual removal, validation and optional change descriptions. Detect external edits before applying.
-- [ ] Snapshot the configuration, apply with timed confirmation where supported, verify connectivity, then confirm and save. Verify rollback behavior on supported VyOS versions before enabling it.
-- [ ] Preserve pending edits on failure, explain errors and distinguish applied changes from saved changes.
-- [ ] Record operator, timestamp and version history. Schedule protected backups and test restoration.
-- [ ] Test cancellation, rejected changes, lost connectivity, timeout and recovery with mocks.
+- [x] Show a masked before-and-after diff, individual removal, validation and optional change descriptions. Detect external edits before applying.
+- [x] Capture a protected snapshot before applying changes or restoring.
+- [ ] Apply with timed confirmation where supported, verify connectivity, then confirm and save. Verify rollback behavior on supported VyOS versions before enabling it.
+- [x] Preserve pending edits on failure, explain errors and distinguish applied changes from saved changes.
+- [x] Record operator, timestamp and version history. Schedule protected backups and test restoration.
+- [x] Test cancellation, rejected changes, lost connectivity, timeout and recovery with mocks.
 
 ## Phase 3 — Dashboard and operations
 

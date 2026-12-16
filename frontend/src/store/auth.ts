@@ -1,3 +1,4 @@
+import { usePendingStore } from "./pending";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
@@ -14,7 +15,10 @@ export const useAuthStore = create<AuthState>()(
       isAuthenticated: false,
       username: null,
       login: (username) => set({ isAuthenticated: true, username }),
-      logout: () => set({ isAuthenticated: false, username: null }),
+      logout: () => {
+        usePendingStore.getState().clear();
+        set({ isAuthenticated: false, username: null });
+      },
     }),
     { name: "vyos-auth" }
   )

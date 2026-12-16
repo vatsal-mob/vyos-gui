@@ -9,6 +9,7 @@ from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from core.config import settings
+from core.dependencies import staging
 from core import audit
 from routers import auth, system, interfaces, routing, firewall, nat, dhcp, dns, configure, diagnostics, vpn
 from routers import services
@@ -27,13 +28,17 @@ audit.install()
 
 @asynccontextmanager
 async def lifespan(app):
-    task = asyncio.create_task(metrics.recorder()) if settings.history_enabled else None
+    tasks = []
+    if settings.history_enabled:
+        tasks.append(asyncio.create_task(metrics.recorder()))
+    if settings.scheduled_backups:
+        tasks.append(asyncio.create_task(configure.scheduler()))
     try:
         yield
     finally:
-        if task:
+        for task in tasks:
             task.cancel()
-            await asyncio.gather(task, return_exceptions=True)
+        await asyncio.gather(*tasks, return_exceptions=True)
 
 
 app = FastAPI(lifespan=lifespan, title="VyOS GUI API", version="1.6.0")
@@ -46,6 +51,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(staging)
 app.include_router(auth.router)
 app.include_router(system.router)
 app.include_router(metrics.router)

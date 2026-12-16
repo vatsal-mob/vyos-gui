@@ -39,7 +39,7 @@ export function useUpdateInterface() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ name, commands }: { name: string; commands: object[] }) =>
-      api.patch(`/interfaces/${name}`, { commands }).then((r) => r.data),
+      api.patch(`/stage/interfaces/${name}`, { commands }).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["interfaces"] }),
   });
 }
@@ -63,7 +63,7 @@ export function useAddStaticRoute() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (route: object) =>
-      api.post("/routing/static", route).then((r) => r.data),
+      api.post("/stage/routing/static", route).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["routing"] }),
   });
 }
@@ -72,7 +72,7 @@ export function useDeleteStaticRoute() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (prefix: string) =>
-      api.delete(`/routing/static/${encodeURIComponent(prefix)}`).then((r) => r.data),
+      api.delete(`/stage/routing/static/${encodeURIComponent(prefix)}`).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["routing"] }),
   });
 }
@@ -104,7 +104,7 @@ export function useAddFirewallRule() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ chain, rule }: { chain: string; rule: object }) =>
-      api.post(`/firewall/rules/${chain}`, rule).then((r) => r.data),
+      api.post(`/stage/firewall/rules/${chain}`, rule).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["firewall"] }),
   });
 }
@@ -115,7 +115,7 @@ export function useDeleteFirewallRule() {
     mutationFn: async ({ chain, ruleNumber }: { chain: string; ruleNumber: number }) => {
       const { data } = await api.post(`/firewall/rules/${chain}/${ruleNumber}/confirm-token`);
       return api
-        .delete(`/firewall/rules/${chain}/${ruleNumber}`, {
+        .delete(`/stage/firewall/rules/${chain}/${ruleNumber}`, {
           data: { confirm_token: data.confirm_token },
         })
         .then((r) => r.data);
@@ -136,7 +136,7 @@ export function useAddNATRule() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ type, rule }: { type: string; rule: object }) =>
-      api.post(`/nat/${type}`, rule).then((r) => r.data),
+      api.post(`/stage/nat/${type}`, rule).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["nat"] }),
   });
 }
@@ -145,7 +145,7 @@ export function useDeleteNATRule() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ type, ruleNumber }: { type: string; ruleNumber: number }) =>
-      api.delete(`/nat/${type}/${ruleNumber}`).then((r) => r.data),
+      api.delete(`/stage/nat/${type}/${ruleNumber}`).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["nat"] }),
   });
 }
@@ -169,7 +169,7 @@ export function useDHCPLeases() {
 export function useCreateDHCPPool() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (pool: object) => api.post("/dhcp/pools", pool).then((r) => r.data),
+    mutationFn: (pool: object) => api.post("/stage/dhcp/pools", pool).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["dhcp"] }),
   });
 }
@@ -177,7 +177,7 @@ export function useCreateDHCPPool() {
 export function useDeleteDHCPPool() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (name: string) => api.delete(`/dhcp/pools/${name}`).then((r) => r.data),
+    mutationFn: (name: string) => api.delete(`/stage/dhcp/pools/${name}`).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["dhcp"] }),
   });
 }
@@ -193,7 +193,7 @@ export function useDeleteStaticMapping() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ pool, name }: { pool: string; name: string }) =>
-      api.delete(`/dhcp/static-mapping/${pool}/${name}`).then((r) => r.data),
+      api.delete(`/stage/dhcp/static-mapping/${pool}/${name}`).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["dhcp"] }),
   });
 }
@@ -202,7 +202,7 @@ export function useCreateStaticMapping() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (mapping: { pool: string; name: string; ip: string; mac: string }) =>
-      api.post("/dhcp/static-mapping", mapping).then((r) => r.data),
+      api.post("/stage/dhcp/static-mapping", mapping).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["dhcp"] }),
   });
 }
@@ -219,7 +219,7 @@ export function useSetNameservers() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (servers: string[]) =>
-      api.put("/dns/forwarding/nameservers", { servers }).then((r) => r.data),
+      api.put("/stage/dns/forwarding/nameservers", { servers }).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["dns"] }),
   });
 }
@@ -228,7 +228,7 @@ export function useAddDomainOverride() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ domain, server }: { domain: string; server: string }) =>
-      api.post("/dns/forwarding/domain", { domain, server }).then((r) => r.data),
+      api.post("/stage/dns/forwarding/domain", { domain, server }).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["dns"] }),
   });
 }
@@ -237,18 +237,8 @@ export function useDeleteDomainOverride() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (domain: string) =>
-      api.delete(`/dns/forwarding/domain/${domain}`).then((r) => r.data),
+      api.delete(`/stage/dns/forwarding/domain/${domain}`).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["dns"] }),
-  });
-}
-
-// --- Configure (batch commit) ---
-export function useBatchConfigure() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (commands: object[]) =>
-      api.post("/vyos/configure", { commands }).then((r) => r.data),
-    onSuccess: () => qc.invalidateQueries(),
   });
 }
 
@@ -264,7 +254,7 @@ export function useSetHostname() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (hostname: string) =>
-      api.put("/system/hostname", { hostname }).then((r) => r.data),
+      api.put("/stage/system/hostname", { hostname }).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["system"] }),
   });
 }
@@ -280,7 +270,7 @@ export function useSetNTP() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (servers: string[]) =>
-      api.put("/system/ntp", { servers }).then((r) => r.data),
+      api.put("/stage/system/ntp", { servers }).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["system", "ntp"] }),
   });
 }
@@ -296,7 +286,7 @@ export function useCreateUser() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (payload: { username: string; password: string; level: string }) =>
-      api.post("/system/users", payload).then((r) => r.data),
+      api.post("/stage/system/users", payload).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["system", "users"] }),
   });
 }
@@ -305,7 +295,7 @@ export function useDeleteUser() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (username: string) =>
-      api.delete(`/system/users/${username}`).then((r) => r.data),
+      api.delete(`/stage/system/users/${username}`).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["system", "users"] }),
   });
 }
@@ -381,7 +371,7 @@ export function useAddWireGuardPeer() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ iface, peer }: { iface: string; peer: object }) =>
-      api.post(`/vpn/wireguard/${iface}/peer`, peer).then((r) => r.data),
+      api.post(`/stage/vpn/wireguard/${iface}/peer`, peer).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["vpn"] }),
   });
 }
@@ -390,7 +380,7 @@ export function useDeleteWireGuardPeer() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ iface, peerName }: { iface: string; peerName: string }) =>
-      api.delete(`/vpn/wireguard/${iface}/peer/${peerName}`).then((r) => r.data),
+      api.delete(`/stage/vpn/wireguard/${iface}/peer/${peerName}`).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["vpn"] }),
   });
 }
@@ -460,7 +450,7 @@ export function useEnableService() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (service: string) =>
-      api.post(`/services/${service}/enable`).then((r) => r.data),
+      api.post(`/stage/services/${service}/enable`).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["services"] }),
   });
 }
@@ -469,24 +459,12 @@ export function useDisableService() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (service: string) =>
-      api.post(`/services/${service}/disable`).then((r) => r.data),
+      api.post(`/stage/services/${service}/disable`).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["services"] }),
   });
 }
 
 // --- Config Restore ---
-export function useRestoreConfig() {
-  return useMutation({
-    mutationFn: (file: File) => {
-      const formData = new FormData();
-      formData.append("file", file);
-      return api.post("/vyos/config/restore", formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      }).then((r) => r.data);
-    },
-  });
-}
-
 // --- AdGuard Home ---
 export function useAdGuardStatus() {
   return useQuery({
@@ -506,7 +484,7 @@ export function useAdGuardConfig() {
 export function useEnableAdGuard() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => api.post("/adguard/enable").then((r) => r.data),
+    mutationFn: () => api.post("/stage/adguard/enable").then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["adguard"] }),
   });
 }
@@ -514,7 +492,7 @@ export function useEnableAdGuard() {
 export function useDisableAdGuard() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => api.post("/adguard/disable").then((r) => r.data),
+    mutationFn: () => api.post("/stage/adguard/disable").then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["adguard"] }),
   });
 }
@@ -522,7 +500,7 @@ export function useDisableAdGuard() {
 export function useUpdateAdGuardConfig() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (cfg: object) => api.put("/adguard/config", cfg).then((r) => r.data),
+    mutationFn: (cfg: object) => api.put("/stage/adguard/config", cfg).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["adguard"] }),
   });
 }
@@ -565,7 +543,7 @@ export function useAddDNSRecord() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (record: { domain: string; type: string; name: string; value: string }) =>
-      api.post("/dns/authoritative/record", record).then((r) => r.data),
+      api.post("/stage/dns/authoritative/record", record).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["dns", "authoritative"] }),
   });
 }
@@ -574,7 +552,7 @@ export function useDeleteDNSRecord() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ domain, type, name }: { domain: string; type: string; name: string }) =>
-      api.delete(`/dns/authoritative/record/${encodeURIComponent(domain)}/${type.toLowerCase()}/${encodeURIComponent(name)}`).then((r) => r.data),
+      api.delete(`/stage/dns/authoritative/record/${encodeURIComponent(domain)}/${type.toLowerCase()}/${encodeURIComponent(name)}`).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["dns", "authoritative"] }),
   });
 }

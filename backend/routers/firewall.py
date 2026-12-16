@@ -7,7 +7,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from core.dependencies import get_vyos_client
+from core.dependencies import get_vyos_client, staging
 from vyos.client import VyOSClient
 from vyos.models import FirewallRule, FirewallGroup, ConfigureBatch
 
@@ -105,7 +105,13 @@ async def get_rules(chain: str, client: Annotated[VyOSClient, Depends(get_vyos_c
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@router.post("/rules/{chain:path}/{rule_number}/confirm-token")
+async def request_delete_token(chain: str, rule_number: int, client: Annotated[VyOSClient, Depends(get_vyos_client)]):
+    return {"confirm_token": _issue_token(), "expires_in": CONFIRM_TTL}
+
+
 @router.post("/rules/{chain:path}")
+@staging.post("/firewall/rules/{chain:path}")
 async def add_rule(chain: str, rule: FirewallRule, client: Annotated[VyOSClient, Depends(get_vyos_client)]):
     # Build config path from chain name
     # "ipv4/input/filter" → ["firewall","ipv4","input","filter","rule","N"]
@@ -128,19 +134,17 @@ async def add_rule(chain: str, rule: FirewallRule, client: Annotated[VyOSClient,
     if rule.log:
         commands.append({"op": "set", "path": base + ["log"], "value": "enable"})
     try:
-        await client.configure(commands)
+        result = await client.configure(commands)
+        if isinstance(result, dict):
+            return result
         logger.info('{"event": "firewall_rule_add", "chain": "%s", "rule": %d}', chain, rule.rule_number)
         return {"status": "ok"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.post("/rules/{chain:path}/{rule_number}/confirm-token")
-async def request_delete_token(chain: str, rule_number: int, client: Annotated[VyOSClient, Depends(get_vyos_client)]):
-    return {"confirm_token": _issue_token(), "expires_in": CONFIRM_TTL}
-
-
 @router.delete("/rules/{chain:path}/{rule_number}")
+@staging.delete("/firewall/rules/{chain:path}/{rule_number}")
 async def delete_rule(
     chain: str,
     rule_number: int,
@@ -157,7 +161,9 @@ async def delete_rule(
         path = ["firewall", "ipv4", "name", chain, "rule", str(rule_number)]
 
     try:
-        await client.configure([{"op": "delete", "path": path}])
+        result = await client.configure([{"op": "delete", "path": path}])
+        if isinstance(result, dict):
+            return result
         logger.info('{"event": "firewall_rule_delete", "chain": "%s", "rule": %d}', chain, rule_number)
         return {"status": "ok"}
     except Exception as e:

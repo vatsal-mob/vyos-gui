@@ -19,6 +19,7 @@ const System = lazy(() => import("./pages/System"));
 const Services = lazy(() => import("./pages/Services"));
 const Connections = lazy(() => import("./pages/Connections"));
 const Logs = lazy(() => import("./pages/Logs"));
+const Backups = lazy(() => import("./pages/Backups"));
 const Audit = lazy(() => import("./pages/Audit"));
 const IDS = lazy(() => import("./pages/IDS"));
 const FlowAccounting = lazy(() => import("./pages/FlowAccounting"));
@@ -65,6 +66,7 @@ export default function App() {
           <Route path="services" element={wrap(<Services />)} />
           <Route path="connections" element={wrap(<Connections />)} />
           <Route path="logs" element={wrap(<Logs />)} />
+          <Route path="backups" element={wrap(<Backups />)} />
           <Route path="audit" element={wrap(<Audit />)} />
           <Route path="ids" element={wrap(<IDS />)} />
           <Route path="flow" element={wrap(<FlowAccounting />)} />

@@ -25,6 +25,9 @@ A self-hosted web interface for [VyOS](https://vyos.io/) Community Edition. Mana
 | **DNS** | Forwarding nameservers, listen addresses, domain overrides |
 | **VPN** | WireGuard interface config, peer management, live status |
 | **Diagnostics** | Ping, traceroute (from router), ARP table |
+| **[Review changes](#review-and-recovery)** | Masked differences, individual removal, change notes and detection of external edits |
+| **[Backups](#configuration-backups)** | Encrypted snapshots, daily scheduling, comparison, download and restore |
+| **Audit Log** | Persistent event history and authenticated NDJSON export |
 | **System** | Hostname, NTP, login users, config viewer, reboot/poweroff |
 
 ## Quick Start
@@ -33,6 +36,7 @@ A self-hosted web interface for [VyOS](https://vyos.io/) Community Edition. Mana
 
 - Docker & Docker Compose v2
 - VyOS rolling release router (tested on VyOS 1.4 / 2025.x)
+- SSH access for configuration review and snapshots, plus SFTP for restores. Point SSH and REST at the same router.
 
 ### 1. Enable the VyOS HTTP API (optional but recommended)
 
@@ -127,7 +131,7 @@ pytest tests/
 
 | Variable | Description | Default |
 |---|---|---|
-| `SECRET_KEY` | 32-byte hex key for JWT signing + password hashing | — |
+| `SECRET_KEY` | Key for JWT signing, password hashing and snapshot encryption | — |
 | `GUI_USERNAME` | GUI login username | `admin` |
 | `GUI_PASSWORD_HASH` | PBKDF2-SHA256 hex of the GUI password | — |
 | `VYOS_HOST` | Router IP or hostname | `10.10.10.1` |
@@ -139,7 +143,9 @@ pytest tests/
 | `VYOS_TLS_VERIFY` | Verify TLS cert | `false` |
 | `WAN_INTERFACE` | Override the lowest-metric IPv4 default route interface | automatic |
 | `HISTORY_ENABLED` | Sample the configured router every minute, even with no browser open | false in code, true in example |
-| `HISTORY_PATH` | SQLite file relative to backend working directory | `data/metrics.sqlite3` |
+| `SCHEDULED_BACKUPS` | Capture the default router daily and retain 30 scheduled snapshots | `false` |
+| `AUDIT_RETENTION_DAYS` | Days to retain audit events | `180` |
+| `HISTORY_PATH` | SQLite file for history, audit events and encrypted snapshots, relative to the backend working directory | `data/metrics.sqlite3` |
 | `METRICS_ENABLED` | Allow anonymous Homepage metrics | `true` |
 | `CORS_ORIGINS` | JSON array of allowed CORS origins | `["http://localhost:3000"]` |
 
@@ -242,3 +248,26 @@ Pull requests run backend unit and API integration tests, frontend checks and Ch
 Pushes to main publish the tested images with the commit SHA and `latest`. A matching release tag such as `v1.6.0` publishes both SHA and version tags. Update the frontend package and lockfile, app version, FastAPI version and both Portainer defaults together. Verify both version tags exist in GHCR before deploying. For an unreleased checkout, build locally or set `VYOS_GUI_VERSION` to an already published full commit SHA.
 
 Before upgrading, record the current image pair and take a snapshot. To roll back, set `VYOS_GUI_VERSION` to the previous release or commit SHA and redeploy both services together. If that release needs an older database, restore its snapshot into a new volume first. Verify readiness, login, history and audit access where supported. Keep newer data available for recovery.
+
+## Review and recovery
+
+Deploy the frontend and backend together. Configuration forms use dedicated `/api/stage/…` paths. Direct calls to the original feature write endpoints still apply changes immediately with a pre-change snapshot. Reboots and shutdowns still use separate confirmation flows.
+
+1. Edit configuration in a form, then open **Review changes**. Staged commands live in the current tab and expire after eight hours. Refreshing or signing out clears them.
+2. Check the masked before and after values. Remove unwanted commands and review related commands together, particularly when a form replaces a list. Validation checks command structure and transport restrictions. The diff estimates the effect using the running configuration. VyOS performs final schema validation.
+3. Optionally describe the change without secrets. **Apply and save** checks the reviewed configuration and command list against a new read. A mismatch requires another review. An unreadable configuration or failed recovery snapshot blocks the write.
+4. Check **Backups** for the operator, timestamp, note, snapshot ID and outcome. The audit log references the same snapshot ID. A saved result indicates a save acknowledgement. Applied means saving was unconfirmed. For an unknown or interrupted operation, inspect the router before attempting another write. Failed changes remain pending in the current tab.
+
+**Automatic rollback is unavailable.** Applying a configuration or restoring a backup can interrupt access. Have a separate recovery path before making connectivity changes. The local file lock coordinates app workers sharing one data volume. It cannot exclude external edits after the final read.
+
+### Configuration backups
+
+The server reads hierarchical configuration over SSH. Configure SSH and REST for the same device. SSH is required even for REST writes. Restore also requires SFTP. The GUI takes a pre-change snapshot before each commit or restore. It retains 30 such versions per router and keeps manual backups separately without automatic expiry.
+
+- **Create backup** captures the running configuration without modifying the router.
+- **Compare** uses the running configuration or another snapshot as its starting point. **Review file** accepts UTF-8 configuration files up to 8 MiB. Only comparisons against the running configuration offer restore. Review and explicitly confirm replacement. A changed source or target requires a fresh comparison.
+- **Download** exports a complete plaintext configuration, including sensitive fields. Use HTTPS and protect exported files. Masking in previews is based on known field names. Keep secrets out of descriptions and comments.
+- Set `SCHEDULED_BACKUPS=true` and restart the API to capture the default router daily. The scheduler checks at startup and every five minutes, retaining 30 scheduled copies. It is disabled by default.
+- Encrypted configuration text and notes reside in the application SQLite database. Preserve the original `SECRET_KEY` separately when backing up or migrating. Losing or changing it makes old snapshots unreadable. The application database backup procedure above includes these snapshots.
+
+For batch API clients, submit `commands` to `POST /api/vyos/configure/review`, inspect the response, then send the identical commands and returned `revision` to `POST /api/vyos/configure`. Uploaded restores also require two requests. Send the file first to `POST /api/vyos/config/restore`, then send the same file with the returned `revision` field after confirmation.

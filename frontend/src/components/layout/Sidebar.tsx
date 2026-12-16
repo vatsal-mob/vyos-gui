@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
+  Archive,
   LayoutDashboard,
   Network,
   Route,
@@ -65,6 +66,7 @@ const navGroups = [
     label: "System",
     items: [
       { to: "/services", icon: ToggleLeft, label: "Services" },
+      { to: "/backups", icon: Archive, label: "Backups" },
       { to: "/system", icon: Settings, label: "System" },
     ],
   },

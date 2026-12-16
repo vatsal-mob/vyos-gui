@@ -5,7 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from core.dependencies import get_vyos_client
+from core.dependencies import get_vyos_client, staging
 from vyos.client import VyOSClient
 from vyos.models import DNSForwarding
 
@@ -73,6 +73,7 @@ async def get_forwarding(client: Annotated[VyOSClient, Depends(get_vyos_client)]
 
 
 @router.put("/forwarding/nameservers")
+@staging.put("/dns/forwarding/nameservers")
 async def set_nameservers(payload: dict, client: Annotated[VyOSClient, Depends(get_vyos_client)]):
     servers = payload.get("servers", [])
     for s in servers:
@@ -82,7 +83,9 @@ async def set_nameservers(payload: dict, client: Annotated[VyOSClient, Depends(g
     for s in servers:
         commands.append({"op": "set", "path": ["service", "dns", "forwarding", "name-server", s]})
     try:
-        await client.configure(commands)
+        result = await client.configure(commands)
+        if isinstance(result, dict):
+            return result
         logger.info('{"event": "dns_nameservers_update", "count": %d}', len(servers))
         return {"status": "ok"}
     except Exception as e:
@@ -90,6 +93,7 @@ async def set_nameservers(payload: dict, client: Annotated[VyOSClient, Depends(g
 
 
 @router.put("/forwarding/listen-addresses")
+@staging.put("/dns/forwarding/listen-addresses")
 async def set_listen_addresses(payload: dict, client: Annotated[VyOSClient, Depends(get_vyos_client)]):
     addresses = payload.get("addresses", [])
     for a in addresses:
@@ -99,13 +103,16 @@ async def set_listen_addresses(payload: dict, client: Annotated[VyOSClient, Depe
     for a in addresses:
         commands.append({"op": "set", "path": ["service", "dns", "forwarding", "listen-address"], "value": a})
     try:
-        await client.configure(commands)
+        result = await client.configure(commands)
+        if isinstance(result, dict):
+            return result
         return {"status": "ok"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 
 @router.post("/forwarding/domain")
+@staging.post("/dns/forwarding/domain")
 async def add_domain_override(payload: dict, client: Annotated[VyOSClient, Depends(get_vyos_client)]):
     domain = payload.get("domain", "")
     server = payload.get("server", "")
@@ -115,7 +122,9 @@ async def add_domain_override(payload: dict, client: Annotated[VyOSClient, Depen
         raise HTTPException(status_code=400, detail=f"Invalid server IP: {server!r}")
     commands = [{"op": "set", "path": ["service", "dns", "forwarding", "domain", domain, "server"], "value": server}]
     try:
-        await client.configure(commands)
+        result = await client.configure(commands)
+        if isinstance(result, dict):
+            return result
         logger.info('{"event": "dns_domain_add", "domain": "%s"}', domain)
         return {"status": "ok"}
     except Exception as e:
@@ -123,12 +132,15 @@ async def add_domain_override(payload: dict, client: Annotated[VyOSClient, Depen
 
 
 @router.delete("/forwarding/domain/{domain}")
+@staging.delete("/dns/forwarding/domain/{domain}")
 async def delete_domain_override(domain: str, client: Annotated[VyOSClient, Depends(get_vyos_client)]):
     if not _DOMAIN_RE.match(domain):
         raise HTTPException(status_code=400, detail=f"Invalid domain: {domain!r}")
     commands = [{"op": "delete", "path": ["service", "dns", "forwarding", "domain", domain]}]
     try:
-        await client.configure(commands)
+        result = await client.configure(commands)
+        if isinstance(result, dict):
+            return result
         logger.info('{"event": "dns_domain_delete", "domain": "%s"}', domain)
         return {"status": "ok"}
     except Exception as e:
@@ -186,6 +198,7 @@ async def get_authoritative_records(client: Annotated[VyOSClient, Depends(get_vy
 
 
 @router.post("/authoritative/record")
+@staging.post("/dns/authoritative/record")
 async def add_authoritative_record(payload: dict, client: Annotated[VyOSClient, Depends(get_vyos_client)]):
     """Add an A/AAAA/CNAME record to an authoritative domain."""
     domain = payload.get("domain", "")
@@ -204,7 +217,9 @@ async def add_authoritative_record(payload: dict, client: Annotated[VyOSClient, 
         "value": value,
     }]
     try:
-        await client.configure(commands)
+        result = await client.configure(commands)
+        if isinstance(result, dict):
+            return result
         logger.info('{"event": "dns_record_add", "domain": "%s", "type": "%s", "name": "%s"}', domain, rtype, name)
         return {"status": "ok"}
     except Exception as e:
@@ -212,6 +227,7 @@ async def add_authoritative_record(payload: dict, client: Annotated[VyOSClient, 
 
 
 @router.delete("/authoritative/record/{domain}/{rtype}/{name}")
+@staging.delete("/dns/authoritative/record/{domain}/{rtype}/{name}")
 async def delete_authoritative_record(
     domain: str,
     rtype: str,
@@ -230,7 +246,9 @@ async def delete_authoritative_record(
         "path": ["service", "dns", "forwarding", "authoritative-domain", domain, "records", rtype, name],
     }]
     try:
-        await client.configure(commands)
+        result = await client.configure(commands)
+        if isinstance(result, dict):
+            return result
         logger.info('{"event": "dns_record_delete", "domain": "%s", "type": "%s", "name": "%s"}', domain, rtype, name)
         return {"status": "ok"}
     except Exception as e:

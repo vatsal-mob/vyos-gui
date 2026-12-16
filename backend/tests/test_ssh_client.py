@@ -51,11 +51,10 @@ def test_configure_raises_on_not_valid_output(mock_ssh_class, creds):
     mock_ssh_class.return_value = mock_instance
 
     channel = MagicMock()
-    # configure() calls recv_ready once per line (5 lines) then once more in the
-    # final while loop — return False for each in-loop call, then True+False for
-    # the final while so the error text is captured there.
-    channel.recv_ready.side_effect = [False] * 5 + [True, False]
-    channel.recv.return_value = b"Configuration path: service [telnet] is not valid\n"
+    channel.recv.side_effect = [
+        b"demo@router:~$ ", b"demo@router# ",
+        b"Configuration path: service [telnet] is not valid\n",
+    ]
     mock_instance.invoke_shell.return_value = channel
 
     from vyos.ssh_client import _pool
@@ -65,6 +64,10 @@ def test_configure_raises_on_not_valid_output(mock_ssh_class, creds):
     with pytest.raises(SSHClientError, match="Configure error"):
         client.configure([{"op": "set", "path": ["service", "telnet"]}])
 
+    assert [call.args[0] for call in channel.sendall.call_args_list] == [
+        b"configure\n", b"set service telnet\n"
+    ]
+    channel.close.assert_called_once()
     clear_pool()
 
 
@@ -105,3 +108,19 @@ def test_clear_pool_closes_connections(creds):
 
     mock_conn.close.assert_called_once()
     assert pool_key not in _pool
+
+
+def test_specific_address_delete_waits_for_save(creds):
+    client = VyOSSSHClient(creds)
+    channel = MagicMock()
+    channel.recv.side_effect = [
+        b"demo@router:~$ ", b"demo@router# ", b"demo@router# ",
+        b"Commit in progress\n", b"demo@router# ",
+        b"Saving configuration to '/config/config.boot'...\nDone\n", b"demo@router# ",
+    ]
+    with patch.object(client, "_get_connection") as connection:
+        connection.return_value.invoke_shell.return_value = channel
+        assert client.configure([{"op": "delete", "path": ["interfaces", "ethernet", "eth0", "address"],
+                                  "value": "192.0.2.1/24"}])
+    channel.sendall.assert_any_call(b"delete interfaces ethernet eth0 address '192.0.2.1/24'\n")
+    channel.close.assert_called_once()

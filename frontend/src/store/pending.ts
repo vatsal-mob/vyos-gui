@@ -1,31 +1,16 @@
 import { create } from "zustand";
 
-export interface PendingCommand {
-  id: string;
-  op: "set" | "delete";
-  path: string[];
-  value?: string;
-  description: string;
-}
-
 interface PendingState {
-  commands: PendingCommand[];
-  add: (cmd: Omit<PendingCommand, "id">) => void;
-  remove: (id: string) => void;
+  tokens: string[];
+  add: (tokens: string[]) => void;
+  remove: (token: string) => void;
   clear: () => void;
 }
 
-let _counter = 0;
-
-export const usePendingStore = create<PendingState>()((set) => ({
-  commands: [],
-  add: (cmd) =>
-    set((state) => ({
-      commands: [...state.commands, { ...cmd, id: String(++_counter) }],
-    })),
-  remove: (id) =>
-    set((state) => ({
-      commands: state.commands.filter((c) => c.id !== id),
-    })),
-  clear: () => set({ commands: [] }),
+export const usePendingStore = create<PendingState>((set) => ({
+  tokens: [],
+  add: (tokens) => set((state) => ({ tokens: [...state.tokens, ...tokens] })),
+  remove: (token) =>
+    set((state) => ({ tokens: state.tokens.filter((t) => t !== token) })),
+  clear: () => set({ tokens: [] }),
 }));

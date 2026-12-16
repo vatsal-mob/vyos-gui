@@ -5,7 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from core.dependencies import get_vyos_client
+from core.dependencies import get_vyos_client, staging
 from vyos.client import VyOSClient
 from vyos.models import StaticRoute, RouteEntry
 
@@ -142,6 +142,7 @@ async def list_static_routes(client: Annotated[VyOSClient, Depends(get_vyos_clie
 
 
 @router.post("/static")
+@staging.post("/routing/static")
 async def add_static_route(route: StaticRoute, client: Annotated[VyOSClient, Depends(get_vyos_client)]):
     _validate_prefix(route.prefix)
     _validate_nexthop(route.next_hop)
@@ -152,7 +153,9 @@ async def add_static_route(route: StaticRoute, client: Annotated[VyOSClient, Dep
     if route.description:
         commands.append({"op": "set", "path": ["protocols", "static", "route", route.prefix, "description"], "value": route.description})
     try:
-        await client.configure(commands)
+        result = await client.configure(commands)
+        if isinstance(result, dict):
+            return result
         logger.info('{"event": "static_route_add", "prefix": "%s", "next_hop": "%s"}', route.prefix, route.next_hop)
         return {"status": "ok"}
     except Exception as e:
@@ -160,11 +163,14 @@ async def add_static_route(route: StaticRoute, client: Annotated[VyOSClient, Dep
 
 
 @router.delete("/static/{prefix:path}")
+@staging.delete("/routing/static/{prefix:path}")
 async def delete_static_route(prefix: str, client: Annotated[VyOSClient, Depends(get_vyos_client)]):
     _validate_prefix(prefix)
     commands = [{"op": "delete", "path": ["protocols", "static", "route", prefix]}]
     try:
-        await client.configure(commands)
+        result = await client.configure(commands)
+        if isinstance(result, dict):
+            return result
         logger.info('{"event": "static_route_delete", "prefix": "%s"}', prefix)
         return {"status": "ok"}
     except Exception as e:

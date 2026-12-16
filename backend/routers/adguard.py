@@ -5,7 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from core.dependencies import get_vyos_client
+from core.dependencies import get_vyos_client, staging
 from vyos.client import VyOSClient
 
 router = APIRouter(prefix="/api/adguard", tags=["adguard"])
@@ -167,10 +167,13 @@ async def get_config(client: Annotated[VyOSClient, Depends(get_vyos_client)]):
 
 
 @router.post("/enable")
+@staging.post("/adguard/enable")
 async def enable_adguard(client: Annotated[VyOSClient, Depends(get_vyos_client)]):
     """Create AdGuard container with default configuration."""
     try:
-        await client.configure(_DEFAULT_COMMANDS)
+        result = await client.configure(_DEFAULT_COMMANDS)
+        if isinstance(result, dict):
+            return result
         logger.info('{"event": "adguard_enable"}')
         return {"status": "ok"}
     except Exception as e:
@@ -178,10 +181,13 @@ async def enable_adguard(client: Annotated[VyOSClient, Depends(get_vyos_client)]
 
 
 @router.post("/disable")
+@staging.post("/adguard/disable")
 async def disable_adguard(client: Annotated[VyOSClient, Depends(get_vyos_client)]):
     """Remove AdGuard container configuration."""
     try:
-        await client.configure([{"op": "delete", "path": _BASE}])
+        result = await client.configure([{"op": "delete", "path": _BASE}])
+        if isinstance(result, dict):
+            return result
         logger.info('{"event": "adguard_disable"}')
         return {"status": "ok"}
     except Exception as e:
@@ -189,6 +195,7 @@ async def disable_adguard(client: Annotated[VyOSClient, Depends(get_vyos_client)
 
 
 @router.put("/config")
+@staging.put("/adguard/config")
 async def update_config(payload: dict, client: Annotated[VyOSClient, Depends(get_vyos_client)]):
     """
     Update AdGuard container configuration.
@@ -251,7 +258,9 @@ async def update_config(payload: dict, client: Annotated[VyOSClient, Depends(get
         raise HTTPException(status_code=400, detail="No valid fields provided")
 
     try:
-        await client.configure(commands)
+        result = await client.configure(commands)
+        if isinstance(result, dict):
+            return result
         logger.info('{"event": "adguard_config_update"}')
         return {"status": "ok"}
     except Exception as e:

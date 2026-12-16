@@ -39,7 +39,7 @@ Open a [feature request](https://github.com/vatsal-mob/vyos-gui/issues/new?templ
 
 - Docker & Docker Compose v2
 - Python 3.12+
-- Node.js 22+
+- Node.js 22.12+ on the 22.x line or Node.js 24
 
 ### 1. Clone and configure
 
@@ -68,22 +68,27 @@ pip install -r requirements.txt
 pytest tests/
 ```
 
-### 4. Type checks
+### 4. Frontend checks
+
+Run from the repository root. Browser tests simulate router responses.
 
 ```bash
-# Backend
-python -m py_compile backend/main.py
-
-# Frontend
-cd frontend && npm run lint
+cd frontend
+npm ci
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npx playwright install chromium
+npm run e2e
 ```
 
 ## Pull Request Process
 
 1. **Fork** the repository and create a branch from `main`.
 2. **One concern per PR** — keep changes focused.
-3. If adding a new feature, update the README feature table.
-4. Make sure `npm run lint` and `pytest tests/` pass locally.
+3. Before every push to `main`, update the README and any affected documentation, including the roadmap and deployment examples. Keep local agent instructions in sync.
+4. Run the backend and frontend checks above. Record simulated and live results separately.
 5. Open a PR against `main` with a clear description of what and why.
 6. A maintainer will review within a reasonable timeframe.
 

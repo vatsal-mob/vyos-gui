@@ -31,6 +31,10 @@ class SSHClientError(Exception):
     pass
 
 
+class SaveUnconfirmed(SSHClientError):
+    """The commit completed but the save response was missing or unsuccessful."""
+
+
 class VyOSSSHClient:
     def __init__(self, creds: VyOSCredentials):
         self.creds = creds
@@ -113,42 +117,56 @@ class VyOSSSHClient:
             # Quote any path component that contains '/' (e.g. CIDR subnets like 10.0.0.0/24)
             quoted_path = [f"'{p}'" if "/" in p else p for p in safe_path]
             line = f"{op} " + " ".join(quoted_path)
-            if op == "set" and cmd.get("value"):
+            if cmd.get("value"):
                 val = _validate_path_component(cmd["value"])
                 line += f" '{val}'"
             lines.append(line)
-        lines.extend(["commit", "save", "exit"])
+        lines.extend(["commit", "save"])
 
-        # Execute each line via a single session channel
-        client = self._get_connection()
+        return self._commit_lines(lines)
+
+    @staticmethod
+    def _wait_prompt(channel: paramiko.Channel) -> str:
+        """Wait for a complete response before issuing the next configuration line."""
+        deadline = time.monotonic() + 45
+        output = ""
+        while time.monotonic() < deadline:
+            channel.settimeout(max(0.1, deadline - time.monotonic()))
+            chunk = channel.recv(65535)
+            if not chunk:
+                raise SSHClientError("Configure session disconnected")
+            output += chunk.decode(errors="replace")
+            output = re.sub(r"\x1b\[[0-9;?]*[a-zA-Z]", "", output)
+            if re.search(r"(?im)^\s*(?:error|invalid|failed|unknown command)|"
+                         r"\b(?:not valid|commit failed|configuration failed|load failed)\b", output):
+                raise SSHClientError("Configure error")
+            if re.search(r"(?m)^[^\r\n]*@[^\r\n]+[#$]\s*\Z", output):
+                return output
+        raise SSHClientError("Configure response timed out")
+
+    def _commit_lines(self, lines: list[str]) -> bool:
+        channel = self._get_connection().invoke_shell()
         try:
-            channel = client.invoke_shell()
-            time.sleep(0.5)
-            channel.recv(65535)  # drain banner
-
-            output_parts = []
+            self._wait_prompt(channel)
             for line in lines:
-                channel.send(line + "\n")
-                time.sleep(0.3)
-                if channel.recv_ready():
-                    output_parts.append(channel.recv(65535).decode(errors="replace"))
-
-            # Wait for final output
-            time.sleep(1.0)
-            while channel.recv_ready():
-                output_parts.append(channel.recv(65535).decode(errors="replace"))
-
-            channel.close()
-            full_output = "".join(output_parts)
-            logger.info("Configure output: %s", full_output[:500])
-
-            if any(kw in full_output.lower() for kw in ("error", "invalid", "not valid")):
-                raise SSHClientError(f"Configure error: {full_output[:300]}")
+                try:
+                    channel.sendall((line + "\n").encode())
+                    output = self._wait_prompt(channel)
+                except Exception:
+                    if line == "save":
+                        raise SaveUnconfirmed("Save not confirmed") from None
+                    raise
+                if line == "save" and not re.search(
+                    r"Saving configuration.*(?:done|complete)", output, re.I | re.S
+                ):
+                    raise SaveUnconfirmed("Save not confirmed")
             return True
         except SSHClientError:
             raise
-        except Exception as e:
-            raise SSHClientError(f"Configure session failed: {e}") from e
+        except Exception:
+            raise SSHClientError("Configure session failed") from None
+        finally:
+            channel.close()
 
     def save(self) -> bool:
         """Save running config."""
@@ -308,7 +326,7 @@ class VyOSSSHClient:
 
     def load_config(self) -> str:
         """Show the running configuration as text."""
-        return self._exec("show configuration")
+        return self._exec("/opt/vyatta/bin/vyatta-op-cmd-wrapper show configuration")
 
     def show_wireguard(self) -> str:
         """Show WireGuard interface status."""
@@ -334,24 +352,17 @@ class VyOSSSHClient:
 
     def restore_config(self, config_text: str) -> bool:
         """Write config to /tmp via SFTP then load/commit/save via SSH."""
-        import io
-        client = self._get_connection()
-        sftp = client.open_sftp()
-        sftp.putfo(io.BytesIO(config_text.encode()), "/tmp/vyos_restore.conf")
-        sftp.close()
-        channel = client.invoke_shell()
-        time.sleep(0.5)
-        channel.recv(65535)
-        for line in ["configure", "load /tmp/vyos_restore.conf", "commit", "save", "exit"]:
-            channel.send(line + "\n")
-            time.sleep(0.5)
-            if channel.recv_ready():
-                channel.recv(65535)
-        time.sleep(1.0)
-        while channel.recv_ready():
-            channel.recv(65535)
-        channel.close()
-        return True
+        from uuid import uuid4
+
+        path = f"/tmp/vyos-{uuid4().hex}.conf"
+        with self._get_connection().open_sftp() as sftp:
+            try:
+                with sftp.open(path, "wx") as output:
+                    sftp.chmod(path, 0o600)
+                    output.write(config_text.encode())
+                return self._commit_lines(["configure", f"load {path}", "commit", "save"])
+            finally:
+                sftp.remove(path)
 
     def show_containers(self) -> str:
         """List running containers (podman ps equivalent)."""

@@ -7,7 +7,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from core.dependencies import get_vyos_client
+from core.dependencies import get_vyos_client, staging
 from vyos.client import VyOSClient
 from vyos.models import SystemInfo
 
@@ -63,6 +63,7 @@ async def get_hostname(client: Annotated[VyOSClient, Depends(get_vyos_client)]):
 
 
 @router.put("/hostname")
+@staging.put("/system/hostname")
 async def set_hostname(
     payload: dict,
     client: Annotated[VyOSClient, Depends(get_vyos_client)],
@@ -71,7 +72,9 @@ async def set_hostname(
     if not _HOSTNAME_RE.match(hostname):
         raise HTTPException(status_code=400, detail=f"Invalid hostname: {hostname!r}")
     try:
-        await client.configure([{"op": "set", "path": ["system", "host-name"], "value": hostname}])
+        result = await client.configure([{"op": "set", "path": ["system", "host-name"], "value": hostname}])
+        if isinstance(result, dict):
+            return result
         logger.info('{"event": "hostname_set", "hostname": "%s"}', hostname)
         return {"status": "ok"}
     except Exception as e:
@@ -102,6 +105,7 @@ async def get_ntp(client: Annotated[VyOSClient, Depends(get_vyos_client)]):
 
 
 @router.put("/ntp")
+@staging.put("/system/ntp")
 async def set_ntp(
     payload: dict,
     client: Annotated[VyOSClient, Depends(get_vyos_client)],
@@ -114,7 +118,9 @@ async def set_ntp(
     for s in servers:
         commands.append({"op": "set", "path": ["system", "ntp", "server", s]})
     try:
-        await client.configure(commands)
+        result = await client.configure(commands)
+        if isinstance(result, dict):
+            return result
         logger.info('{"event": "ntp_update", "count": %d}', len(servers))
         return {"status": "ok"}
     except Exception as e:
@@ -146,6 +152,7 @@ async def list_users(client: Annotated[VyOSClient, Depends(get_vyos_client)]):
 
 
 @router.post("/users")
+@staging.post("/system/users")
 async def create_user(
     payload: dict,
     client: Annotated[VyOSClient, Depends(get_vyos_client)],
@@ -162,7 +169,9 @@ async def create_user(
         {"op": "set", "path": ["system", "login", "user", username, "authentication", "plaintext-password"], "value": password},
     ]
     try:
-        await client.configure(commands)
+        result = await client.configure(commands)
+        if isinstance(result, dict):
+            return result
         logger.info('{"event": "user_create", "username": "%s"}', username)
         return {"status": "ok"}
     except Exception as e:
@@ -170,6 +179,7 @@ async def create_user(
 
 
 @router.delete("/users/{username}")
+@staging.delete("/system/users/{username}")
 async def delete_user(
     username: str,
     client: Annotated[VyOSClient, Depends(get_vyos_client)],
@@ -178,7 +188,9 @@ async def delete_user(
         raise HTTPException(status_code=400, detail=f"Invalid username: {username!r}")
     commands = [{"op": "delete", "path": ["system", "login", "user", username]}]
     try:
-        await client.configure(commands)
+        result = await client.configure(commands)
+        if isinstance(result, dict):
+            return result
         logger.info('{"event": "user_delete", "username": "%s"}', username)
         return {"status": "ok"}
     except Exception as e:
