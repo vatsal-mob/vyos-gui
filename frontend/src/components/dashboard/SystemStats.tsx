@@ -69,7 +69,7 @@ export default function SystemStats() {
       if (typeof data.cpu_percent === "number") pushCpu(data.cpu_percent);
       if (typeof data.memory_percent === "number") pushMemory(data.memory_percent);
     }
-  }, [data]);
+  }, [data, pushCpu, pushMemory]);
 
   if (isLoading)
     return (

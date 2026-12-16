@@ -1,0 +1,112 @@
+# VyOS GUI improvement and production roadmap
+
+## Resume after restart
+
+Phase 1 is implemented and tested locally on `feature/production-foundations`. Publishing and hosted CI verification remain pending. Do not deploy the default Portainer pin until both v1.6.0 images exist in GHCR. See README.md for backup, release and rollback steps.
+
+Local verification covered 47 backend tests, frontend lint, type checking, build, one Vitest test and 12 Chromium checks of Login and Audit at 375, 768 and 1440 pixels in both themes. Router failures and recovery were simulated. Both images built locally and passed the deployment smoke test. A SQLite snapshot restored into a clean directory matched the source snapshot byte for byte. No load test was performed.
+
+Preserve unrelated work and start new feature branches from current main. Use mocks for router interactions. Obtain explicit approval before changing router configuration.
+
+## Priority order by impact
+
+1. Configuration review and automatic rollback
+2. Persistent audit logs
+3. Automated configuration backups and restoration
+4. Automated testing and versioned Docker releases
+5. Meaningful health checks and graceful offline handling
+6. User roles and multi-factor authentication
+7. WAN health monitoring and notifications
+8. Device profiles and per-device bandwidth
+9. Dashboard customization and historical reporting
+10. Multi-router management
+
+## Suggested delivery sequence
+
+Start with release and recovery infrastructure to support higher-impact configuration work. Estimates assume one developer and depend on VyOS compatibility and testing.
+
+| Phase | Scope | Rough effort |
+| --- | --- | --- |
+| 1 | Persistent audit logs, health checks, CI and release versioning | 3–5 days |
+| 2 | Configuration diff, snapshots, recovery and commit feedback | 5–8 days |
+| 3 | Dashboard, WAN health and alerts | 4–6 days |
+| 4 | Device profiles, aliases, history and bandwidth | 5–8 days |
+| 5 | Users, roles, MFA and identity integration | 5–10 days |
+| 6 | Performance, broader automation and deployment documentation | 4–7 days |
+| 7 | Multi-router management and advanced integrations | Future |
+
+## Phase 1 — Production foundations
+
+- [x] Replace the 500-event in-memory buffer in backend/core/audit.py with persistent records, retention and export. Verify records survive a restart.
+- [x] Keep process liveness separate from application readiness and router connectivity. The current /healthz in backend/main.py returns a static OK. Test router downtime and recovery.
+- [x] Ensure only one history collector runs per deployment. FastAPI lifespan currently starts the recorder per enabled application process. Keep one-minute sampling.
+- [x] Back up persistent application data and test restoration into a clean installation.
+- [x] Configure the missing local ESLint dependency and configuration. Add Vitest, React Testing Library and Playwright.
+- [x] Gate .github/workflows/docker-publish.yml on backend pytest, API integration tests, frontend type checking and build, lint, unit tests, browser tests and Docker builds.
+- [x] Configure matching frontend and backend release tags, retain commit tags, pin Portainer releases, run local deployment smoke tests and document rollback.
+- [ ] Verify hosted CI and publish both v1.6.0 images after release approval.
+
+## Phase 2 — Configuration safety
+
+Extend frontend/src/components/shared/CommitBanner.tsx beyond the current count, Commit and Discard controls.
+
+- [ ] Show a masked before-and-after diff, individual removal, validation and optional change descriptions. Detect external edits before applying.
+- [ ] Snapshot the configuration, apply with timed confirmation where supported, verify connectivity, then confirm and save. Verify rollback behavior on supported VyOS versions before enabling it.
+- [ ] Preserve pending edits on failure, explain errors and distinguish applied changes from saved changes.
+- [ ] Record operator, timestamp and version history. Schedule protected backups and test restoration.
+- [ ] Test cancellation, rejected changes, lost connectivity, timeout and recovery with mocks.
+
+## Phase 3 — Dashboard and operations
+
+- [ ] Show hostname, version, uptime, connection state, pending changes, health reasons and last successful update. Preserve both themes and stale-data indicators.
+- [ ] Lead with WAN download/upload, device and connection counts. Follow with traffic charts, internet and system health, top consumers, interface status, recent events and active alerts.
+- [ ] Track WAN availability, latency, jitter and loss. Add interface utilization, errors and drops, per-core CPU, disk and temperature where available.
+- [ ] Add 1h, 6h, 24h and 7d views plus 30-day comparisons using aggregates. Support synchronized ranges, zoom, export and later widget reordering, resizing and hiding.
+- [ ] Add configurable thresholds, notification history and unread counts. Include interface changes, configuration events and VPN peer status.
+
+## Phase 4 — Devices
+
+- [ ] Persist aliases, icons, groups, first and last observation, connection history and offline MAC vendor lookup.
+- [ ] Separate observed connectivity from DHCP lease status. Deduplicate leases and reservations by MAC.
+- [ ] Add a detail drawer for addresses, DHCP, VLAN, traffic history and daily usage. Confirm telemetry coverage before presenting per-device totals.
+- [ ] Add new-device alerts, saved filters, CSV export and a reviewed DHCP reservation workflow.
+
+## Phase 5 — Administration
+
+- [ ] Plan HTTPS, managed certificates, production credential configuration, protected credentials and backups, individual accounts, MFA, session expiration and optional OIDC.
+- [ ] Enforce permissions in the API and reflect them in the UI. Test login, logout, expiration and each role.
+
+| Capability | Viewer | Operator | Administrator |
+| --- | --- | --- | --- |
+| Dashboard and devices | Yes | Yes | Yes |
+| Approved diagnostics and DHCP management | No | Yes | Yes |
+| Apply configuration | No | Limited | Yes |
+| Manage users and restore backups | No | No | Yes |
+
+## Phase 6 — Reliability, UX and deployment
+
+- [ ] Standardize API errors, request IDs, timeouts, connection reuse, bounded concurrency, structured logging, rotation and retention. Add schema migrations.
+- [ ] Measure load before changing polling. frontend/src/hooks/useMonitoring.ts polls live data every 5 seconds, devices every 30 seconds and history every minute. Share cached samples, expose freshness, back off on failures and retain last-known-good values. Evaluate adaptive polling and server-sent events.
+- [ ] Add sidebar favorites, collapsible sections, recent pages, command palette actions, persistent table preferences, large-table virtualization and bundle-size monitoring.
+- [ ] Add inline validation, contextual help, unsaved-change warnings, skeletons, page error boundaries, retries, responsive tables, keyboard navigation, visible focus and contrast checks.
+- [ ] Test 375, 768 and 1440 pixel layouts in both themes. Cover VyOS response variants, tabular and key-value conntrack, DHCP deduplication, retention, migrations and restoration. Record simulated and live results separately.
+- [ ] Document Compose, Portainer, reverse proxy and single-router setups. Route HTTPS through a reverse proxy to the React frontend and FastAPI backend. Keep storage persistent with backups and a single metrics collector.
+
+### Proposed retention
+
+Keep SQLite for single-router installs. Consider PostgreSQL if concurrency or multi-router requirements justify it.
+
+| Data | Retention |
+| --- | --- |
+| Raw samples | 7 days |
+| Hourly aggregates | 90 days |
+| Daily aggregates | 1 year |
+| Audit events | 180–365 days |
+| Configuration snapshots | Last 30 versions plus scheduled backups |
+| Device history | Configurable |
+
+## Phase 7 — Extensions
+
+- [ ] Multi-router management, topology, monthly consumption, VLAN traffic, VPN history and DNS performance.
+- [ ] Prometheus, Grafana, Telegram, Discord, email reports, webhooks and Home Assistant.
+- [ ] Extend Homepage while keeping anonymous /api/metrics/glances aggregate-only. Require authentication for live details, history and inventory. Synchronize README.md, docs/homepage.md and docs/homepage-services.yaml when metrics change.

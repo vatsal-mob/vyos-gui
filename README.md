@@ -205,3 +205,40 @@ To report a security vulnerability, follow the instructions in [SECURITY.md](.gi
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+## Production operations
+
+- `GET /healthz` reports process liveness. `GET /readyz` checks writable SQLite storage and returns 503 if unavailable. Compose uses readiness.
+- Signed-in users can check SSH connectivity to their selected router at `GET /api/health/router`. An unavailable router returns 503 independently of application readiness.
+- Audit Log shows the latest 200 events. **Export all (NDJSON)** downloads retained events oldest first from authenticated `GET /api/audit/export`. `AUDIT_RETENTION_DAYS` defaults to 180. Expired events are removed during audit access and readiness checks.
+- Audit and seven-day history share `HISTORY_PATH` (default `data/metrics.sqlite3`). Audit stays enabled when history is disabled. With history enabled, one process holds a Linux file lock beside the database and samples every minute. Run all workers against the same local volume with working file locks. Standby workers retry every five seconds.
+
+### Back up and restore
+
+From the checkout with the backend virtual environment active, run the following against the default Compose bind mount. Choose a fresh filename for each backup.
+
+```sh
+cd backend
+python -m core.backup ../data/metrics.sqlite3 ../data/backups/pre-upgrade.sqlite3
+```
+
+The SQLite backup API supports online snapshots. The command checks integrity, creates a private file and refuses to replace an existing destination. Keep a protected copy off-host and back up deployment settings separately. For a named volume, run the same module inside the backend container with paths under `/app/data`, then copy the backup out of the volume.
+
+Restore with all backend workers stopped. In a clean checkout with the same environment settings and an empty data directory, run from `backend/` using the path to your saved file.
+
+```sh
+python -m core.backup /path/to/pre-upgrade.sqlite3 ../data/metrics.sqlite3
+cd ..
+docker compose up -d --wait
+curl -fsS http://localhost:8000/readyz
+```
+
+Sign in and check history and audit events. For Portainer, restore into a fresh volume using a one-off backend container before starting the stack. Preserve the original volume until verification succeeds.
+
+### Release and rollback
+
+Pull requests run backend unit and API integration tests, frontend checks and Chromium tests, then build both images and smoke-test them together. To run the deployment check locally, build both Dockerfiles and pass the two local image names to `bash scripts/smoke.sh BACKEND_IMAGE FRONTEND_IMAGE`. It uses disposable containers with history disabled and loopback-only ports.
+
+Pushes to main publish the tested images with the commit SHA and `latest`. A matching release tag such as `v1.6.0` publishes both SHA and version tags. Update the frontend package and lockfile, app version, FastAPI version and both Portainer defaults together. Verify both version tags exist in GHCR before deploying. For an unreleased checkout, build locally or set `VYOS_GUI_VERSION` to an already published full commit SHA.
+
+Before upgrading, record the current image pair and take a snapshot. To roll back, set `VYOS_GUI_VERSION` to the previous release or commit SHA and redeploy both services together. If that release needs an older database, restore its snapshot into a new volume first. Verify readiness, login, history and audit access where supported. Keep newer data available for recovery.

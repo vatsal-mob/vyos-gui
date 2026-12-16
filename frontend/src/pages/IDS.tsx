@@ -210,7 +210,7 @@ export default function IDS() {
   const alertsQuery = useSuricataAlerts(alertLines);
 
   const summary: Summary | null = summaryQuery.data ?? null;
-  const alerts: Alert[] = alertsQuery.data?.alerts ?? [];
+  const alerts: Alert[] = useMemo(() => alertsQuery.data?.alerts ?? [], [alertsQuery.data]);
 
   const isFetching = summaryQuery.isFetching || alertsQuery.isFetching;
   const isLoading  = summaryQuery.isLoading  || alertsQuery.isLoading;

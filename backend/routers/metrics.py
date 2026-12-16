@@ -1,4 +1,6 @@
 """Shared monitoring for authenticated views, history and Homepage."""
+import fcntl
+from pathlib import Path
 import asyncio
 from time import monotonic, time
 from functools import lru_cache
@@ -158,7 +160,21 @@ def router_id():
     return f"{settings.vyos_host}:{settings.vyos_port}"
 
 
-async def recorder():
+async def recorder() -> None:
+    """Only the process holding the shared volume lock may poll the router."""
+    path = Path(settings.history_path + ".lock")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a") as lock:
+        while True:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                await asyncio.sleep(5)
+        await record_samples()
+
+
+async def record_samples() -> None:
     while True:
         started = monotonic()
         try:

@@ -1,10 +1,11 @@
 """FastAPI application entrypoint."""
+import sqlite3
 import asyncio
 from contextlib import asynccontextmanager
 import logging
 import sys
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from core.config import settings
@@ -35,7 +36,7 @@ async def lifespan(app):
             await asyncio.gather(task, return_exceptions=True)
 
 
-app = FastAPI(lifespan=lifespan, title="VyOS GUI API", version="1.0.0")
+app = FastAPI(lifespan=lifespan, title="VyOS GUI API", version="1.6.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -67,3 +68,27 @@ app.include_router(adguard.router)
 @app.get("/healthz")
 async def health():
     return {"status": "ok"}
+
+
+@app.get("/readyz")
+def readiness() -> dict[str, str]:
+    try:
+        with audit.database() as db:
+            db.execute("SELECT id FROM audit LIMIT 1")
+    except (OSError, sqlite3.Error):
+        raise HTTPException(503, "Application storage unavailable") from None
+    return {"status": "ready"}
+
+
+@app.get("/api/health/router")
+async def router_health(
+    monitor: metrics.Monitor = Depends(metrics.selected),
+) -> dict[str, bool]:
+    try:
+        async with asyncio.timeout(10):
+            hostname = await asyncio.to_thread(monitor.ssh._exec, "hostname")
+            if hostname:
+                return {"reachable": True}
+    except Exception:
+        pass
+    raise HTTPException(503, "Router unavailable")

@@ -1,14 +1,6 @@
 """Integration-style tests for API routers using FastAPI TestClient."""
 import os
 
-# Must set env vars BEFORE any app imports trigger Settings() validation
-os.environ["SECRET_KEY"] = "a" * 64
-os.environ["GUI_USERNAME"] = "admin"
-os.environ["GUI_PASSWORD_HASH"] = "$pbkdf2-sha256$260000$dummysaltfortesting00000000000000$dummyhashfortestingpurposesonly000000000000="
-os.environ["VYOS_HOST"] = "10.10.10.1"
-os.environ["VYOS_SSH_USER"] = "vyos"
-os.environ["VYOS_SSH_PASSWORD"] = "vyos"
-
 import pytest
 from fastapi.testclient import TestClient
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -401,3 +393,83 @@ def test_conntrack_legacy_format():
     entry, = _parse_conntrack(raw)
     assert entry["src"] == "192.0.2.1"
     assert entry["packets"] == 1 and entry["bytes"] == 0
+
+
+def test_audit_restart_restore_export(client, session_cookie, tmp_path):
+    import json
+    import subprocess
+    import sys
+    from pathlib import Path
+    from time import time
+    from core import audit
+    from core.backup import snapshot
+    from core.history import samples
+
+    path = Path(settings.history_path)
+    env = dict(os.environ, HISTORY_PATH=str(path))
+    subprocess.run([sys.executable, "-c",
+                    "import logging; from core import audit; audit.install(); "
+                    "logging.getLogger('routers.auth').info('{\"event\":\"login\"}')"],
+                   env=env, check=True)
+    assert audit.get_recent()[0]["event"] == "login"
+    now = int(time())
+    samples("mock", now, 0, {"reachable": True})
+    with audit.database() as db:
+        db.execute("INSERT INTO audit(created,data) VALUES (0,'{}')")
+    backup = tmp_path / "backup"
+    snapshot(path, backup)
+    clean = tmp_path / "fresh" / "metrics.sqlite3"
+    snapshot(backup, clean)
+    with pytest.raises(FileExistsError):
+        snapshot(backup, clean)
+    settings.history_path = str(clean)
+    assert samples("mock", now, 60) == [{"ts": now, "reachable": True}]
+    assert client.get("/api/audit/export").status_code == 401
+    result = client.get("/api/audit/export", cookies=session_cookie)
+    assert result.status_code == 200
+    assert [json.loads(line)["event"] for line in result.text.splitlines()] == ["login"]
+
+
+def test_health_recovery(client, session_cookie, monkeypatch, tmp_path):
+    from routers import metrics
+
+    assert client.get("/api/health/router").status_code == 401
+    with patch.object(metrics.VyOSSSHClient, "_exec", side_effect=[OSError(), "mock"]):
+        assert client.get("/api/health/router", cookies=session_cookie).status_code == 503
+        assert client.get("/readyz").status_code == 200
+        assert client.get("/api/health/router", cookies=session_cookie).status_code == 200
+    monkeypatch.setattr(settings, "history_path", str(tmp_path))
+    assert client.get("/readyz").status_code == 503
+    assert client.get("/healthz").status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_single_recorder_failover(monkeypatch):
+    import asyncio
+    from routers import metrics
+
+    started = asyncio.Queue()
+    retry = asyncio.Event()
+
+    async def run():
+        await started.put(asyncio.current_task())
+        await asyncio.Event().wait()
+
+    async def wait(_):
+        retry.set()
+        await resume.wait()
+
+    resume = asyncio.Event()
+    monkeypatch.setattr(metrics, "record_samples", run)
+    monkeypatch.setattr(metrics.asyncio, "sleep", wait)
+    first = asyncio.create_task(metrics.recorder())
+    assert await asyncio.wait_for(started.get(), 2) is first
+    second = asyncio.create_task(metrics.recorder())
+    await asyncio.wait_for(retry.wait(), 2)
+    assert started.empty()
+    first.cancel()
+    await asyncio.gather(first, return_exceptions=True)
+    resume.set()
+    assert await asyncio.wait_for(started.get(), 2) is second
+    second.cancel()
+    await asyncio.gather(second, return_exceptions=True)
