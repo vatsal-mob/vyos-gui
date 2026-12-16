@@ -17,18 +17,19 @@ For a Docker Standalone Git stack, set the following values. [Portainer Git stac
 | Repository URL | `https://github.com/vatsal-mob/vyos-gui.git` |
 | Repository reference | `refs/heads/main` |
 | Compose path | `docker-compose.portainer.yml` |
-| `VYOS_GUI_VERSION` | Published release tag or full commit SHA shared by both images |
+| `VYOS_GUI_VERSION` (optional) | Image tag shared by both services. Defaults to `latest`; set a release tag or full commit SHA to pin. |
 
 Check both tags before redeploying:
 
 ```sh
-docker manifest inspect "ghcr.io/vatsal-mob/vyos-gui-backend:${VYOS_GUI_VERSION}" >/dev/null
-docker manifest inspect "ghcr.io/vatsal-mob/vyos-gui-frontend:${VYOS_GUI_VERSION}" >/dev/null
+image_tag="${VYOS_GUI_VERSION:-latest}"
+docker manifest inspect "ghcr.io/vatsal-mob/vyos-gui-backend:${image_tag}" >/dev/null
+docker manifest inspect "ghcr.io/vatsal-mob/vyos-gui-frontend:${image_tag}" >/dev/null
 ```
 
-A successful main-branch Actions run publishes the full commit SHA to both packages. The default `v1.6.0` pin requires a published release tag. If either manifest is missing, use a SHA from a successful run. A Git reference error occurs during the repository fetch. Check the repository URL and the full `refs/heads/main` value before retrying.
+A successful main-branch Actions run publishes both images with the full commit SHA and `latest`. Without `VYOS_GUI_VERSION`, the stack deploys the matching `latest` pair, so no image-version variable is needed for a standard Git stack. `latest` moves with each tested main push; set `VYOS_GUI_VERSION` to a published release tag or full commit SHA for a reproducible deployment or rollback. If either manifest is missing, choose a tag from a successful run. A Git reference error occurs during the repository fetch. Check the repository URL and the full `refs/heads/main` value before retrying.
 
-Set the same credential and HTTPS variables as in the Compose setup. Keep the existing Portainer stack and its `metrics-data` volume when upgrading. Apply the change with **Pull and redeploy** and enable **Re-pull image and redeploy**. [Portainer redeploy documentation](https://docs.portainer.io/user/docker/stacks/edit)
+Set the same credential, router and HTTPS variables as in the Compose setup; image pinning with `VYOS_GUI_VERSION` is optional. Keep the existing Portainer stack and its `metrics-data` volume when upgrading. Apply the change with **Pull and redeploy** and enable **Re-pull image and redeploy**. [Portainer redeploy documentation](https://docs.portainer.io/user/docker/stacks/edit)
 
 ## HTTPS reverse proxy
 

@@ -6,7 +6,7 @@ x-logging: &app-logging
 
 services:
   backend:
-    image: ghcr.io/vatsal-mob/vyos-gui-backend:${VYOS_GUI_VERSION:-v1.6.0}
+    image: ghcr.io/vatsal-mob/vyos-gui-backend:${VYOS_GUI_VERSION:-latest}
     pull_policy: always
     ports:
       - "${VYOS_GUI_API_BIND:-0.0.0.0}:8000:8000"
@@ -43,7 +43,7 @@ services:
       retries: 3
 
   frontend:
-    image: ghcr.io/vatsal-mob/vyos-gui-frontend:${VYOS_GUI_VERSION:-v1.6.0}
+    image: ghcr.io/vatsal-mob/vyos-gui-frontend:${VYOS_GUI_VERSION:-latest}
     pull_policy: always
     ports:
       - "${VYOS_GUI_WEB_BIND:-0.0.0.0}:3000:3000"

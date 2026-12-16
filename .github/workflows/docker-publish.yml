@@ -61,7 +61,10 @@ jobs:
           version=$(node -p "require('./frontend/package.json').version")
           grep -F "APP_VERSION = \"v$version\"" frontend/src/lib/version.ts
           grep -F "version=\"$version\"" backend/main.py
-          test "$(grep -Fc "VYOS_GUI_VERSION:-v$version}" docker-compose.portainer.yml)" = 2
+          test "$(grep -Fc '${VYOS_GUI_VERSION:-latest}' docker-compose.portainer.yml)" = 2
+          compose=$(env -u VYOS_GUI_VERSION docker compose -f docker-compose.portainer.yml config)
+          grep -Fq 'image: ghcr.io/vatsal-mob/vyos-gui-backend:latest' <<<"$compose"
+          grep -Fq 'image: ghcr.io/vatsal-mob/vyos-gui-frontend:latest' <<<"$compose"
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             test "$GITHUB_REF_NAME" = "v$version"
           fi

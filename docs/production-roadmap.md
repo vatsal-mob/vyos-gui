@@ -2,7 +2,7 @@
 
 ## Resume after restart
 
-Phase 1 reached main in `c5684a3` and hosted CI passed. Phase 2 is complete for the mock-only scope, including staged configuration review and encrypted backup management. Timed commits and automatic rollback are implemented and tested with a simulated VyOS router. Live activation is disabled. Do not deploy the default Portainer pin until both v1.6.0 images exist in GHCR. See README.md for backup, release and rollback steps.
+Phase 1 reached main in `c5684a3` and hosted CI passed. Phase 2 is complete for the mock-only scope, including staged configuration review and encrypted backup management. Timed commits and automatic rollback are implemented and tested with a simulated VyOS router. Live activation is disabled. Portainer deploys the published `latest` pair by default; set `VYOS_GUI_VERSION` to a release tag or full commit SHA when pinning. The `v1.6.0` release tag is not yet published. See README.md for backup, release and rollback steps.
 
 Phase 1 verification covered 47 backend tests, frontend lint, type checking, build, one Vitest test and 12 Chromium checks of Login and Audit at 375, 768 and 1440 pixels in both themes. Router failures and recovery were simulated. Both images built locally and passed the deployment smoke test. A SQLite snapshot restored into a clean directory matched the source snapshot byte for byte. No load test was performed.
 
