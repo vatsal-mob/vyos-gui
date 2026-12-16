@@ -1,6 +1,6 @@
 import ConfirmationBanner from "./ConfirmationBanner";
 import { useConfirmation } from "../../hooks/useConfirmation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { message, usePendingChanges } from "../../hooks/usePendingChanges";
 import { Button } from "../ui/button";
@@ -14,18 +14,34 @@ export default function CommitBanner() {
   const busy = commit.isPending;
   const error = preview.error ?? commit.error;
 
+  useEffect(() => {
+    function openTray() {
+      setOpen(true);
+      requestAnimationFrame(() => {
+        const tray = document.querySelector<HTMLElement>(
+          '[aria-label="Pending configuration"]',
+        );
+        tray?.scrollIntoView({ block: "nearest" });
+        tray?.focus();
+      });
+    }
+    window.addEventListener("vyos:open-pending", openTray);
+    return () => window.removeEventListener("vyos:open-pending", openTray);
+  }, []);
+
   if (status.info?.snapshot) return <ConfirmationBanner status={status} />;
   if (!tokens.length && (!commit.isSuccess || commit.data.timed)) return null;
   return (
     <aside
       aria-label="Pending configuration"
-      className="border-t border-warning/40 bg-card shadow-lg max-h-[75dvh] overflow-auto"
+      tabIndex={-1}
+      className="max-h-[75dvh] overflow-auto border-t border-border bg-card focus:outline-none"
     >
-      <div className="mx-auto max-w-5xl p-3 space-y-3">
+      <div className="mx-auto max-w-5xl space-y-3 p-3 sm:p-4">
         {!tokens.length ? (
           <div
             role="status"
-            className="flex items-center justify-between text-sm"
+            className="flex flex-wrap items-center justify-between gap-2 text-[0.8125rem]"
           >
             Applied and saved · Recovery snapshot #{commit.data?.version}
             <Button variant="ghost" onClick={() => commit.reset()}>
@@ -35,9 +51,7 @@ export default function CommitBanner() {
         ) : (
           <>
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <span className="font-mono text-xs text-warning">
-                {tokens.length} pending
-              </span>
+              <span className="chip chip-pending">{tokens.length} pending</span>
               <div className="flex gap-2">
                 <Button
                   size="sm"
@@ -65,10 +79,12 @@ export default function CommitBanner() {
             {open && (
               <>
                 {preview.isFetching && (
-                  <p role="status">Reading running configuration…</p>
+                  <p role="status" className="text-[0.8125rem] text-muted-foreground">
+                    Reading running configuration…
+                  </p>
                 )}
                 {error && (
-                  <div role="alert" className="text-sm text-destructive">
+                  <div role="alert" className="flex flex-wrap items-center gap-2 text-[0.8125rem] text-destructive">
                     {message(error)}{" "}
                     <Button
                       size="sm"
@@ -88,11 +104,11 @@ export default function CommitBanner() {
                   return (
                     <div
                       key={token}
-                      className="flex gap-2 border rounded-md p-2 text-xs"
+                      className="flex gap-2 rounded-md border border-border p-2.5 text-xs"
                     >
                       <div className="min-w-0 flex-1 space-y-1 break-all font-mono">
                         <div className="font-medium">
-                          <span className="uppercase text-muted-foreground">
+                          <span className="font-sans text-muted-foreground">
                             {item?.kind ?? "Change"} {i + 1}
                           </span>{" "}
                           {item?.path}
@@ -100,7 +116,7 @@ export default function CommitBanner() {
                         {item?.before.map((row, j) => (
                           <div
                             key={j}
-                            className="rounded bg-destructive/10 text-destructive p-1"
+                            className="rounded bg-destructive/10 p-1.5 text-destructive"
                           >
                             − {row}
                           </div>
@@ -108,7 +124,7 @@ export default function CommitBanner() {
                         {item?.after.map((row, j) => (
                           <div
                             key={j}
-                            className="rounded bg-success/10 text-success p-1"
+                            className="rounded bg-success/10 p-1.5 text-success"
                           >
                             + {row}
                           </div>
@@ -142,7 +158,7 @@ export default function CommitBanner() {
                   onChange={(e) => setNote(e.target.value)}
                 />
                 <div className="flex items-center justify-between flex-wrap gap-2">
-                  <p className="text-xs text-muted-foreground">
+                  <p className="max-w-xl text-xs leading-relaxed text-muted-foreground">
                     {preview.data?.timed_commit
                       ? "A snapshot will be taken. Confirm within 3 minutes or VyOS will revert."
                       : "Estimated changes. A snapshot will be taken. Automatic rollback is unavailable."}

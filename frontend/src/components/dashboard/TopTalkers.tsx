@@ -26,30 +26,34 @@ export default function TopTalkers() {
   );
 
   return (
-    <div className="rounded-xl border border-border bg-card overflow-hidden">
-      <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-        <span className="font-display text-sm font-medium">Top consumers</span>
-        <select
-          className="text-xs bg-background rounded border p-1"
-          aria-label="Rank consumers by"
-          value={ranking}
-          onChange={(event) => setRanking(event.target.value)}
-        >
-          <option value="talkers">Connections</option>
-          <option value="by_bytes">Bytes sent</option>
-        </select>
-        {isFetching && (
-          <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />
-        )}
+    <section className="panel h-full min-w-0">
+      <div className="panel-header">
+        <h3 className="panel-title">Top consumers</h3>
+        <div className="flex items-center gap-2">
+          <select
+            aria-label="Rank consumers by"
+            value={ranking}
+            onChange={(event) => setRanking(event.target.value)}
+          >
+            <option value="talkers">Connections</option>
+            <option value="by_bytes">Bytes sent</option>
+          </select>
+          {isFetching && (
+            <Loader2
+              className="h-3 w-3 animate-spin text-muted-foreground"
+              aria-hidden
+            />
+          )}
+        </div>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="table-scroll">
         {isLoading ? (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground p-4">
-            <Loader2 className="h-3 w-3 animate-spin" /> Loading…
+          <div className="flex items-center gap-2 p-4 text-[0.8125rem] text-muted-foreground">
+            <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> Loading…
           </div>
         ) : talkers.length === 0 ? (
-          <p className="text-xs text-muted-foreground font-mono p-4">
+          <p className="p-4 text-[0.8125rem] text-muted-foreground">
             {isError
               ? "Connection table unavailable."
               : ranking === "by_bytes"
@@ -57,42 +61,35 @@ export default function TopTalkers() {
                 : "No active connections."}
           </p>
         ) : (
-          <table className="w-full">
+          <table className="data-table">
             <thead>
-              <tr className="border-b border-border">
-                <th className="text-left px-2 sm:px-4 py-2 text-2xs font-mono font-medium uppercase tracking-wider text-muted-foreground">
-                  #
-                </th>
-                <th className="text-left px-2 sm:px-4 py-2 text-2xs font-mono font-medium uppercase tracking-wider text-muted-foreground">
-                  Source IP
-                </th>
-                <th className="text-right px-2 sm:px-4 py-2 text-2xs font-mono font-medium uppercase tracking-wider text-muted-foreground">
-                  Conns
-                </th>
-                <th className="text-right px-2 sm:px-4 py-2 text-2xs font-mono font-medium uppercase tracking-wider text-muted-foreground">
-                  Sent
-                </th>
+              <tr>
+                <th>#</th>
+                <th>Source IP</th>
+                <th className="text-right">Conns</th>
+                <th className="text-right">Sent</th>
               </tr>
             </thead>
             <tbody>
               {talkers.map((t, i) => (
-                <tr
-                  key={t.ip}
-                  className="border-b border-border/50 hover:bg-accent/50 transition-colors"
-                >
-                  <td className="px-2 sm:px-4 py-2 text-2xs font-mono text-muted-foreground">
+                <tr key={t.ip}>
+                  <td className="mono-data text-[11px] text-muted-foreground">
                     {i + 1}
                   </td>
-                  <td className="px-2 sm:px-4 py-2 text-xs font-mono text-primary">
-                    {t.ip}
-                    <div className="text-muted-foreground">
-                      {names.get(t.ip)}
-                    </div>
+                  <td>
+                    <span className="mono-data text-[12px] text-foreground">
+                      {t.ip}
+                    </span>
+                    {names.get(t.ip) && (
+                      <div className="text-[11px] text-muted-foreground">
+                        {names.get(t.ip)}
+                      </div>
+                    )}
                   </td>
-                  <td className="px-2 sm:px-4 py-2 text-right text-xs font-mono">
+                  <td className="mono-data text-right text-[12px]">
                     {t.connections}
                   </td>
-                  <td className="px-2 sm:px-4 py-2 text-right text-xs font-mono">
+                  <td className="mono-data text-right text-[12px]">
                     {t.bytes == null ? "—" : formatBytes(t.bytes)}
                   </td>
                 </tr>
@@ -101,6 +98,6 @@ export default function TopTalkers() {
           </table>
         )}
       </div>
-    </div>
+    </section>
   );
 }

@@ -87,8 +87,8 @@ npm run e2e
 
 1. **Fork** the repository and create a branch from `main`.
 2. **One concern per PR** — keep changes focused.
-3. Before every push to `main`, update the README and any affected documentation, including the roadmap and deployment examples. Keep local agent instructions in sync.
-4. Run the backend and frontend checks above. Record simulated and live results separately.
+3. Before every push to `main`, update the README and any affected documentation, including the roadmap, deployment examples and `DESIGN.md` when the visual system changes. Keep local agent instructions in sync.
+4. Run the backend and frontend checks above, including browser checks at 375, 768 and 1440 pixels in both themes. Record simulated and live results separately.
 5. Open a PR against `main` with a clear description of what and why.
 6. A maintainer will review within a reasonable timeframe.
 
@@ -104,6 +104,8 @@ npm run e2e
 - `useMemo` for AG Grid `columnDefs`, `useCallback` for cell renderers
 - Zustand for global state; local state for component-scoped UI
 - Tailwind CSS utility classes; avoid inline styles
+- Follow `DESIGN.md` for visual work: Archivo for interface copy, IBM Plex Mono for measurements, semantic Tailwind tokens, 1px seams, flat elevation and shape-coded status marks
+- Use the shared `PageHeader` component and standard web controls; keep 375, 768 and 1440 pixel layouts working in both themes without horizontal overflow
 
 **Security**
 - Never log credentials, tokens, or sensitive config values

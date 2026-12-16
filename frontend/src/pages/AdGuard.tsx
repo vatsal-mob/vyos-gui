@@ -6,12 +6,12 @@ import {
   useDisableAdGuard,
   useUpdateAdGuardConfig,
 } from "../hooks/useVyos";
-import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import ConfirmDialog from "../components/shared/ConfirmDialog";
-import { Loader2, ShieldCheck, ExternalLink, Settings, CircleDot } from "lucide-react";
+import PageHeader from "../components/shared/PageHeader";
+import { Loader2, ShieldCheck, ExternalLink, Settings } from "lucide-react";
 
 interface AdGuardConfig {
   image: string;
@@ -23,14 +23,32 @@ interface AdGuardConfig {
   ports: { name: string; source: number; destination: number; protocol: string }[];
 }
 
-function StatusBadge({ running, running_status }: { running: boolean; running_status: string }) {
-  const color = running
-    ? "bg-green-500/15 text-green-700 dark:text-green-400"
-    : "bg-muted text-muted-foreground";
+function StatusBadge({
+  running,
+  running_status,
+}: {
+  running: boolean;
+  running_status: string;
+}) {
+  const label = running
+    ? "Running"
+    : running_status === "not-found"
+      ? "Not started"
+      : running_status;
   return (
-    <span className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${color}`}>
-      <CircleDot className="h-3 w-3" />
-      {running ? "Running" : running_status === "not-found" ? "Not started" : running_status}
+    <span
+      className={
+        "inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[0.6875rem] font-semibold " +
+        (running
+          ? "border-success/35 bg-success/5 text-success"
+          : "border-border bg-muted text-muted-foreground")
+      }
+    >
+      <span
+        aria-hidden
+        className={`state-mark ${running ? "state-live" : "state-off"}`}
+      />
+      {label}
     </span>
   );
 }
@@ -55,19 +73,19 @@ export default function AdGuard() {
   const [dirty, setDirty] = useState(false);
   const [saved, setSaved] = useState(false);
 
-  // Sync form with fetched config
   useEffect(() => {
     if (configData && !dirty) {
       setForm({
         image: configData.image ?? form.image,
         web_port: String(configData.web_port ?? 3000),
         dns_port: String(configData.dns_port ?? 53),
-        config_volume_source: configData.config_volume_source ?? form.config_volume_source,
+        config_volume_source:
+          configData.config_volume_source ?? form.config_volume_source,
         restart: configData.restart ?? form.restart,
         allow_host_networks: configData.allow_host_networks ?? true,
       });
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [configData]);
 
   function handleChange(field: string, value: string | boolean) {
@@ -92,165 +110,215 @@ export default function AdGuard() {
 
   if (statusLoading) {
     return (
-      <div className="flex items-center gap-2 p-8 text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading…
-      </div>
-    );
-  }
-
-  // ── Not configured: show enable prompt ──────────────────────────────────
-  if (!configured) {
-    return (
-      <div className="space-y-6">
-        <h1 className="font-display text-xl font-semibold tracking-tight flex items-center gap-2">
-          <ShieldCheck className="h-6 w-6" />
-          AdGuard Home
-        </h1>
-
-        <Card className="max-w-lg">
-          <CardHeader>
-            <CardTitle className="text-base">AdGuard Home is not enabled</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-              AdGuard Home is a network-wide DNS ad blocker and privacy filter.
-              Enabling it will create a VyOS container with the following defaults:
-            </p>
-            <ul className="space-y-1 text-sm text-muted-foreground list-disc list-inside">
-              <li>Image: <span className="font-mono">adguard/adguardhome:latest</span></li>
-              <li>Web UI: port <span className="font-mono">3000</span></li>
-              <li>DNS: ports <span className="font-mono">53</span> (TCP + UDP)</li>
-              <li>Config volume: <span className="font-mono">/config/adguard</span></li>
-              <li>Host networking enabled</li>
-            </ul>
-            <p className="text-xs text-muted-foreground">
-              You can adjust all settings after enabling.
-            </p>
-            <Button
-              onClick={() => enableAdGuard.mutate()}
-              disabled={enableAdGuard.isPending}
-            >
-              {enableAdGuard.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-              Enable AdGuard Home
-            </Button>
-            {enableAdGuard.isError && (
-              <p className="text-xs text-destructive">{String(enableAdGuard.error)}</p>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  // ── Configured: show status + config ────────────────────────────────────
-  const webUrl = `http://${status?.host ?? window.location.hostname}:${status?.web_port ?? 3000}`;
-
-  return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="font-display text-xl font-semibold tracking-tight flex items-center gap-2">
-          <ShieldCheck className="h-6 w-6" />
-          AdGuard Home
-        </h1>
-        <div className="flex items-center gap-3">
-          <StatusBadge running={status?.running ?? false} running_status={status?.running_status ?? "unknown"} />
-          <ConfirmDialog
-            trigger={
-              <Button variant="outline" size="sm" className="text-destructive hover:text-destructive">
-                Disable
-              </Button>
-            }
-            title="Disable AdGuard Home?"
-            description="This will delete the AdGuard container configuration from VyOS. The container will stop and its VyOS config will be removed."
-            confirmLabel="Disable"
-            destructive
-            onConfirm={() => disableAdGuard.mutate()}
-          />
+      <div className="page-shell">
+        <PageHeader
+          title="AdGuard Home"
+          description="Network-wide DNS ad blocking and privacy filtering."
+        />
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading…
         </div>
       </div>
+    );
+  }
 
-      {/* Quick access */}
-      <Card>
-        <CardHeader><CardTitle className="text-base">Quick Access</CardTitle></CardHeader>
-        <CardContent className="flex flex-wrap gap-3">
-          <a
-            href={webUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-2 rounded-md border px-4 py-2 text-sm hover:bg-accent transition-colors"
-          >
-            <ExternalLink className="h-4 w-4" />
-            Open AdGuard UI
-            <span className="text-xs text-muted-foreground font-mono">:{status?.web_port ?? 3000}</span>
-          </a>
-          <div className="flex items-center gap-2 rounded-md border px-4 py-2 text-sm text-muted-foreground">
-            DNS:
-            <span className="font-mono text-foreground">
-              {status?.host ?? window.location.hostname}:{status?.dns_port ?? 53}
-            </span>
+  if (!configured) {
+    return (
+      <div className="page-shell">
+        <PageHeader
+          title="AdGuard Home"
+          description="Network-wide DNS ad blocking and privacy filtering."
+          actions={<StatusBadge running={false} running_status="Disabled" />}
+        />
+
+        <section className="panel max-w-3xl">
+          <div className="panel-header">
+            <h2 className="panel-title">AdGuard Home is not enabled</h2>
+            <span className="panel-meta">Container add-on</span>
           </div>
-        </CardContent>
-      </Card>
-
-      {/* Port mappings (read-only summary) */}
-      <Card>
-        <CardHeader><CardTitle className="text-base">Port Mappings</CardTitle></CardHeader>
-        <CardContent>
-          {configLoading ? (
-            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-          ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b text-left text-xs text-muted-foreground">
-                  <th className="py-2 pr-4 font-medium">Name</th>
-                  <th className="py-2 pr-4 font-medium">Host Port</th>
-                  <th className="py-2 pr-4 font-medium">Container Port</th>
-                  <th className="py-2 font-medium">Protocol</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(configData as AdGuardConfig)?.ports?.map((p) => (
-                  <tr key={`${p.name}-${p.protocol}`} className="border-b last:border-0">
-                    <td className="py-1.5 pr-4 font-mono text-xs">{p.name}</td>
-                    <td className="py-1.5 pr-4 font-mono">{p.source}</td>
-                    <td className="py-1.5 pr-4 font-mono">{p.destination}</td>
-                    <td className="py-1.5 text-muted-foreground uppercase text-xs">{p.protocol}</td>
-                  </tr>
-                ))}
-                {!((configData as AdGuardConfig)?.ports?.length) && (
-                  <tr><td colSpan={4} className="py-4 text-muted-foreground">No ports configured</td></tr>
+          <div className="panel-body">
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              AdGuard Home is a network-wide DNS ad blocker and privacy filter.
+              Enabling it creates a VyOS container with the following defaults:
+            </p>
+            <dl className="grid grid-cols-1 gap-px border border-border bg-border sm:grid-cols-2">
+              {[
+                ["Container image", "adguard/adguardhome:latest"],
+                ["Web UI", "port 3000"],
+                ["DNS", "ports 53 (TCP + UDP)"],
+                ["Config volume", "/config/adguard"],
+              ].map(([label, value]) => (
+                <div key={label} className="bg-card px-3 py-2">
+                  <dt className="text-[0.625rem] text-muted-foreground">{label}</dt>
+                  <dd className="mt-1 break-all font-mono text-xs">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="text-xs text-muted-foreground">
+              Host networking is enabled by default. You can adjust all settings
+              after enabling.
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                onClick={() => enableAdGuard.mutate()}
+                disabled={enableAdGuard.isPending}
+              >
+                {enableAdGuard.isPending ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                ) : (
+                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
                 )}
-              </tbody>
-            </table>
-          )}
-        </CardContent>
-      </Card>
+                Enable AdGuard Home
+              </Button>
+              {enableAdGuard.isError && (
+                <p role="alert" className="text-xs text-destructive">
+                  {String(enableAdGuard.error)}
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
-      {/* Editable configuration */}
-      <Card>
-        <CardHeader className="flex flex-row items-center gap-2">
-          <Settings className="h-4 w-4 text-muted-foreground" />
-          <CardTitle className="text-base">Container Configuration</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
+  const webUrl = `http://${status?.host ?? window.location.hostname}:${status?.web_port ?? 3000}`;
+  const ports = (configData as AdGuardConfig | undefined)?.ports ?? [];
+
+  return (
+    <div className="page-shell">
+      <PageHeader
+        title="AdGuard Home"
+        description="Network-wide DNS ad blocking and privacy filtering."
+        actions={
+          <>
+            <StatusBadge
+              running={status?.running ?? false}
+              running_status={status?.running_status ?? "unknown"}
+            />
+            <ConfirmDialog
+              trigger={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="text-destructive hover:text-destructive"
+                >
+                  Disable
+                </Button>
+              }
+              title="Disable AdGuard Home?"
+              description="This will delete the AdGuard container configuration from VyOS. The container will stop and its VyOS config will be removed."
+              confirmLabel="Disable"
+              destructive
+              onConfirm={() => disableAdGuard.mutate()}
+            />
+          </>
+        }
+      />
+
+      <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+        <section className="panel">
+          <div className="panel-header">
+            <h2 className="panel-title">Quick access</h2>
+            <span className="panel-meta">Container endpoints</span>
+          </div>
+          <div className="panel-body">
+            <div className="flex flex-wrap gap-2">
+              <Button asChild variant="outline" size="sm">
+                <a href={webUrl} target="_blank" rel="noopener noreferrer">
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+                  Open AdGuard UI
+                  <span className="font-mono text-muted-foreground">
+                    :{status?.web_port ?? 3000}
+                  </span>
+                </a>
+              </Button>
+              <div className="flex items-center gap-2 rounded border border-border bg-muted/40 px-2.5 py-1.5 text-[0.6875rem] text-muted-foreground">
+                DNS
+                <span className="font-mono text-foreground">
+                  {status?.host ?? window.location.hostname}:
+                  {status?.dns_port ?? 53}
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="panel">
+          <div className="panel-header">
+            <h2 className="panel-title">Port mappings</h2>
+            <span className="panel-meta">{ports.length} mappings</span>
+          </div>
           {configLoading ? (
-            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+            <div className="px-3 py-4 text-muted-foreground sm:px-4">
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            </div>
+          ) : (
+            <div className="table-scroll">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Name</th>
+                    <th scope="col">Host</th>
+                    <th scope="col">Container</th>
+                    <th scope="col">Protocol</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ports.map((p) => (
+                    <tr key={`${p.name}-${p.protocol}`}>
+                      <td className="font-mono font-semibold">{p.name}</td>
+                      <td className="font-mono">{p.source}</td>
+                      <td className="font-mono">{p.destination}</td>
+                      <td>
+                        <span className="chip">{p.protocol}</span>
+                      </td>
+                    </tr>
+                  ))}
+                  {!ports.length && (
+                    <tr>
+                      <td colSpan={4} className="empty-state">
+                        No ports configured
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      </div>
+
+      <section className="panel">
+        <div className="panel-header">
+          <h2 className="panel-title flex items-center gap-2">
+            <Settings className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+            Container configuration
+          </h2>
+          <span className="panel-meta">Stored in VyOS container config</span>
+        </div>
+        <div className="panel-body">
+          {configLoading ? (
+            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-hidden />
           ) : (
             <>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1 sm:col-span-2">
-                  <Label className="text-xs">Container Image</Label>
+                  <Label>Container Image</Label>
                   <Input
                     value={form.image}
                     onChange={(e) => handleChange("image", e.target.value)}
                     className="font-mono"
                     placeholder="docker.io/adguard/adguardhome:latest"
                   />
-                  <p className="text-xs text-muted-foreground">Change tag to pin a specific version (e.g. <span className="font-mono">:v0.107.52</span>)</p>
+                  <p className="text-[0.6875rem] text-muted-foreground">
+                    Change the tag to pin a specific version (e.g.{" "}
+                    <span className="font-mono">:v0.107.52</span>).
+                  </p>
                 </div>
 
                 <div className="space-y-1">
-                  <Label className="text-xs">Web UI Port</Label>
+                  <Label>Web UI Port</Label>
                   <Input
                     type="number"
                     value={form.web_port}
@@ -262,7 +330,7 @@ export default function AdGuard() {
                 </div>
 
                 <div className="space-y-1">
-                  <Label className="text-xs">DNS Port</Label>
+                  <Label>DNS Port</Label>
                   <Input
                     type="number"
                     value={form.dns_port}
@@ -274,20 +342,25 @@ export default function AdGuard() {
                 </div>
 
                 <div className="space-y-1 sm:col-span-2">
-                  <Label className="text-xs">Config Volume Path (host)</Label>
+                  <Label>Config Volume Path (host)</Label>
                   <Input
                     value={form.config_volume_source}
-                    onChange={(e) => handleChange("config_volume_source", e.target.value)}
+                    onChange={(e) =>
+                      handleChange("config_volume_source", e.target.value)
+                    }
                     className="font-mono"
                     placeholder="/config/adguard"
                   />
-                  <p className="text-xs text-muted-foreground">Directory on the VyOS filesystem where AdGuard stores its configuration</p>
+                  <p className="text-[0.6875rem] text-muted-foreground">
+                    Directory on the VyOS filesystem where AdGuard stores its
+                    configuration.
+                  </p>
                 </div>
 
                 <div className="space-y-1">
-                  <Label className="text-xs">Restart Policy</Label>
+                  <Label>Restart Policy</Label>
                   <select
-                    className="w-full rounded border bg-background px-2 py-2 text-sm"
+                    className="w-full"
                     value={form.restart}
                     onChange={(e) => handleChange("restart", e.target.value)}
                   >
@@ -298,43 +371,62 @@ export default function AdGuard() {
                   </select>
                 </div>
 
-                <div className="flex items-center gap-3 pt-5">
+                <div className="flex items-end gap-3 pb-1">
                   <button
+                    type="button"
                     role="switch"
+                    aria-label="Allow host networks"
                     aria-checked={form.allow_host_networks}
-                    onClick={() => handleChange("allow_host_networks", !form.allow_host_networks)}
-                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                      form.allow_host_networks ? "bg-green-500" : "bg-muted-foreground/30"
-                    }`}
+                    onClick={() =>
+                      handleChange(
+                        "allow_host_networks",
+                        !form.allow_host_networks,
+                      )
+                    }
+                    className="switch-track"
                   >
-                    <span className={`inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${
-                      form.allow_host_networks ? "translate-x-6" : "translate-x-1"
-                    }`} />
+                    <span className="switch-thumb" />
                   </button>
-                  <Label className="text-sm cursor-pointer" onClick={() => handleChange("allow_host_networks", !form.allow_host_networks)}>
+                  <Label
+                    className="cursor-pointer"
+                    onClick={() =>
+                      handleChange(
+                        "allow_host_networks",
+                        !form.allow_host_networks,
+                      )
+                    }
+                  >
                     Allow host networks
                   </Label>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 pt-2">
+              <div className="flex flex-wrap items-center gap-3 border-t border-border pt-3">
                 <Button
                   onClick={handleSave}
                   disabled={!dirty || updateConfig.isPending}
                   size="sm"
                 >
-                  {updateConfig.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+                  {updateConfig.isPending && (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                  )}
                   Save Changes
                 </Button>
-                {saved && <span className="text-xs text-green-600 dark:text-green-400">Saved</span>}
+                {saved && (
+                  <span role="status" className="text-xs text-success">
+                    Saved
+                  </span>
+                )}
                 {updateConfig.isError && (
-                  <span className="text-xs text-destructive">{String(updateConfig.error)}</span>
+                  <span role="alert" className="text-xs text-destructive">
+                    {String(updateConfig.error)}
+                  </span>
                 )}
               </div>
             </>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </section>
     </div>
   );
 }

@@ -36,24 +36,24 @@ export default function ConfirmationBanner({
               : "Checking router connectivity and running configuration…"));
   return (
     <aside
-      className="border-t border-warning/50 bg-card p-3"
+      className="border-t border-border bg-card p-3 sm:px-4"
       aria-label="Timed configuration"
     >
-      <div className="mx-auto max-w-5xl flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
-          <div className="font-display text-sm font-semibold">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-[260px] space-y-1">
+          <div className="font-display text-[0.8125rem] font-semibold">
             Recovery snapshot #{info.snapshot}
             {!terminal && (
-              <span className="ml-3 font-mono text-warning" role="timer">
+              <span className="ml-3 font-mono font-semibold text-warning" role="timer">
                 {time}
               </span>
             )}
           </div>
-          <p role="status" className="text-sm">
+          <p role="status" className="text-[0.8125rem] leading-relaxed">
             {terminal ? outcomes[info.state] : help}
           </p>
           {decide.error && !terminal && (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className="text-[0.8125rem] text-destructive">
               {message(decide.error)}
             </p>
           )}

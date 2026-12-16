@@ -14,7 +14,7 @@ Phase 4 device inventory and reservation review are implemented with simulated r
 
 Phase 4 verification covered 95 backend tests, frontend lint and type checking, a production build, six Vitest tests and 36 Chromium checks at 375, 768 and 1440 pixels in both themes. Both Compose configurations validated. The container smoke test and offline registry check passed. No live router changes were made.
 
-Phase 6 was implemented ahead of Phase 5. Administration is the next feature phase. Live telemetry and rollback validation remain separate.
+Phase 6 was implemented ahead of Phase 5, including the app-wide Cabling Schedule redesign. Administration is the next feature phase. Live telemetry and rollback validation remain separate.
 
 Preserve unrelated work and start new feature branches from current main. Use mocks for router interactions. Obtain explicit approval before changing router configuration.
 
@@ -100,12 +100,13 @@ Local verification covered 83 backend tests, lint, type checking, two frontend u
 
 ## Phase 6 — Reliability, UX and deployment
 
-Verification covered 99 backend tests, frontend lint and type checking, six frontend unit tests, 42 Chromium checks, all three Compose configurations, and a Docker smoke test. The simulated preview exercised 20 pages and 5,000 connection rows. The production build measured 147.6 KiB gzip initial JavaScript. Live router and production load validation remain open.
+Verification covered 99 backend tests, frontend lint and type checking, six frontend unit tests, 42 Chromium checks, all three Compose configurations, and a Docker smoke test. The simulated preview exercised 20 pages and 5,000 connection rows. After the Cabling Schedule redesign, the production build measured 149.0 / 165 KiB gzip initial JavaScript and the Chromium checks passed at 375, 768 and 1440 pixels in both themes. Live router and production load validation remain open.
 
 - [x] Add compatible API error responses, request IDs, JSON request logs, bounded transport work, SSH and REST connection reuse, log rotation and versioned SQLite migrations.
 - [x] Share polling samples, back off on failures, retain last-known-good results and expose freshness. Dashboard and its top bar share the live query. Groups of 24 simultaneous simulated readers used three SSH calls per cold sample for both the configured router and a login override. Polling remains in use. Evaluate server-sent events if measured production load warrants a transport change.
 - [x] Add sidebar favorites, collapsible groups, recent pages and keyboard command actions. Persist connection sorting, window large connection tables, and check gzip JavaScript budgets in the production build.
 - [x] Add page loading skeletons, page error boundaries, retry states, responsive tables, form help and unsaved-form warnings for Routing and System. Test keyboard interactions and visible focus at 375, 768 and 1440 pixels in both themes.
+- [x] Replace the app-wide visual system with the Cabling Schedule management launchpad, documented in [DESIGN.md](../DESIGN.md) and [PRODUCT.md](../PRODUCT.md).
 - [x] Verify legacy SQLite migration and restoration, retention, DHCP deduplication, and tabular and key-value conntrack formats using test data. Verify deployment with local containers and a simulated router.
 - [x] Document [Compose, Portainer, HTTPS and single-router deployment](deployment.md), persistent storage, log rotation, and recovery.
 

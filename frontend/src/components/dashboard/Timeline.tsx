@@ -73,19 +73,19 @@ export function Timeline({
     );
   };
   return (
-    <section className="rounded-xl border bg-card p-4 min-w-0 h-full">
-      <div className="flex flex-wrap justify-between items-center gap-2">
-        <h2 className="font-semibold text-sm">
+    <section className="panel flex h-full min-w-0 flex-col">
+      <div className="panel-header flex-wrap gap-x-4 gap-y-1">
+        <h2 className="panel-title">
           {title}{" "}
-          <span className="ml-1 text-xs font-normal text-muted-foreground">
+          <span className="ml-1 font-normal text-muted-foreground">
             {unit}
           </span>
         </h2>
-        <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+        <div className="flex flex-wrap gap-3 text-[11px] text-muted-foreground">
           {traces.map((t) => (
             <span key={t.key} className="flex items-center gap-1.5">
               <i
-                className="w-3 h-0.5 rounded"
+                className="h-0.5 w-3.5 rounded-[1px]"
                 style={{ background: t.color }}
               />
               {t.label}
@@ -94,11 +94,11 @@ export function Timeline({
         </div>
       </div>
       {!values.length ? (
-        <p className="h-56 grid place-items-center text-sm text-muted-foreground">
+        <p className="grid h-56 place-items-center px-4 text-sm text-muted-foreground">
           No readings in this window
         </p>
       ) : (
-        <div className="mt-6 ml-10 mr-2 pb-6 relative h-52">
+        <div className="relative ml-10 mr-3 mt-6 h-52 pb-6">
           <div
             className="relative h-full touch-pan-y select-none cursor-crosshair"
             aria-label={title + " chart. Drag to zoom."}
@@ -131,7 +131,7 @@ export function Timeline({
           >
             {[0, 1, 2, 3, 4].map((i) => (
               <div
-                className="absolute w-full border-t border-dashed border-border/80"
+                className="absolute w-full border-t border-border/70"
                 key={i}
                 style={{ top: i * 25 + "%" }}
               >
@@ -171,17 +171,7 @@ export function Timeline({
                   .y1(py)(data);
                 return (
                   <g key={gid}>
-                    <defs>
-                      <linearGradient id={gid} x1="0" x2="0" y1="0" y2="1">
-                        <stop stopColor={t.color} stopOpacity={0.25} />
-                        <stop
-                          offset="100%"
-                          stopColor={t.color}
-                          stopOpacity={0.015}
-                        />
-                      </linearGradient>
-                    </defs>
-                    <path d={shade ?? ""} fill={`url(#${gid})`} />
+                    <path d={shade ?? ""} fill={t.color} fillOpacity={0.09} />
                     <path
                       d={curve ?? ""}
                       fill="none"
@@ -224,18 +214,18 @@ export function Timeline({
             ) : (
               cursor != null && (
                 <div
-                  className="absolute z-10 top-1 pointer-events-none p-2 rounded border bg-card text-xs shadow-md"
+                  className="pointer-events-none absolute top-1 z-10 rounded border border-border bg-card p-2.5 text-[11px]"
                   style={
                     x(cursor) > 50
                       ? { right: 100 - x(cursor) + "%" }
                       : { left: x(cursor) + "%" }
                   }
                 >
-                  <p className="mb-1 text-muted-foreground">
+                  <p className="mb-1 font-mono text-[10.5px] text-muted-foreground">
                     {new Date((sample?.ts ?? cursor) * 1000).toLocaleString()}
                   </p>
                   {traces.map((t) => (
-                    <p key={t.key} className="whitespace-nowrap">
+                    <p key={t.key} className="whitespace-nowrap font-mono">
                       {t.label} ·{" "}
                       {sample?.[t.key] == null
                         ? "—"

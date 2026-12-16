@@ -2,53 +2,166 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./assets/fonts/archivo-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./assets/fonts/archivo-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./assets/fonts/ibm-plex-mono-400-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./assets/fonts/ibm-plex-mono-400-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./assets/fonts/ibm-plex-mono-500-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./assets/fonts/ibm-plex-mono-500-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./assets/fonts/ibm-plex-mono-600-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./assets/fonts/ibm-plex-mono-600-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 @layer base {
   :root {
-    /* Light — clean slate */
-    --background: 220 20% 97%;
-    --foreground: 222 40% 10%;
+    color-scheme: light;
+    --background: 150 15% 95%;
+    --foreground: 206 37% 12%;
     --card: 0 0% 100%;
-    --card-foreground: 222 40% 10%;
-    --primary: 199 95% 42%;
+    --card-foreground: 206 37% 12%;
+    --primary: 211 64% 40%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 215 20% 92%;
-    --secondary-foreground: 222 30% 18%;
-    --muted: 215 20% 93%;
-    --muted-foreground: 215 16% 46%;
-    --accent: 215 20% 91%;
-    --accent-foreground: 222 30% 18%;
-    --destructive: 0 72% 52%;
+    --secondary: 160 14% 91%;
+    --secondary-foreground: 206 37% 12%;
+    --muted: 160 14% 91%;
+    --muted-foreground: 196 11% 41%;
+    --accent: 160 14% 91%;
+    --accent-foreground: 206 37% 12%;
+    --destructive: 4 59% 48%;
     --destructive-foreground: 0 0% 100%;
-    --border: 215 20% 86%;
-    --input: 215 20% 86%;
-    --ring: 199 95% 42%;
-    --radius: 0.25rem;
-    --success: 160 84% 39%;
-    --warning: 38 92% 50%;
+    --border: 162 14% 85%;
+    --input: 162 14% 80%;
+    --ring: 211 64% 40%;
+    --radius: 0.5rem;
+    --success: 154 46% 34%;
+    --warning: 38 76% 31%;
+    --warn-mark: 38 76% 40%;
+    --off: 193 13% 41%;
+    --off-mark: 191 10% 60%;
+    --info: 211 64% 40%;
+    --orange: 20 71% 46%;
+    --orange-ink: 19 68% 34%;
+    --orange-tint: 27 60% 92%;
+    --orange-line: 24 65% 70%;
+    --rail: 203 47% 15%;
+    --rail-active: 201 41% 22%;
+    --rail-hover: 203 42% 19%;
+    --rail-border: 198 36% 24%;
+    --rail-foreground: 187 17% 87%;
+    --rail-muted: 192 18% 63%;
+    --rail-port: 194 20% 48%;
+    --chart-download: 211 64% 40%;
+    --chart-upload: 20 71% 46%;
+    --chart-cpu: 154 46% 34%;
+    --chart-memory: 38 76% 40%;
+    --state-slash: 0 0% 100%;
+    --overlay: 206 37% 12%;
   }
 
   .dark {
-    /* Void Precision — midnight slate + electric cyan */
-    --background: 222 28% 9%;
-    --foreground: 215 25% 92%;
-    --card: 220 24% 13%;
-    --card-foreground: 215 25% 92%;
-    --primary: 199 95% 52%;
-    --primary-foreground: 222 28% 9%;
-    --secondary: 220 20% 17%;
-    --secondary-foreground: 215 20% 78%;
-    --muted: 220 20% 15%;
-    --muted-foreground: 215 16% 58%;
-    --accent: 220 20% 18%;
-    --accent-foreground: 215 25% 92%;
-    --destructive: 0 68% 60%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 220 18% 21%;
-    --input: 220 18% 17%;
-    --ring: 199 95% 52%;
-    --radius: 0.25rem;
-    --success: 160 84% 44%;
-    --warning: 38 92% 54%;
+    color-scheme: dark;
+    --background: 202 40% 9%;
+    --foreground: 192 26% 93%;
+    --card: 202 42% 13%;
+    --card-foreground: 192 26% 93%;
+    --primary: 208 70% 70%;
+    --primary-foreground: 202 40% 9%;
+    --secondary: 200 36% 18%;
+    --secondary-foreground: 192 26% 93%;
+    --muted: 200 36% 18%;
+    --muted-foreground: 192 14% 65%;
+    --accent: 200 36% 18%;
+    --accent-foreground: 192 26% 93%;
+    --destructive: 5 79% 71%;
+    --destructive-foreground: 202 40% 9%;
+    --border: 200 31% 23%;
+    --input: 200 31% 30%;
+    --ring: 208 70% 70%;
+    --success: 155 46% 59%;
+    --warning: 38 70% 63%;
+    --warn-mark: 38 70% 63%;
+    --off: 192 14% 60%;
+    --off-mark: 193 11% 49%;
+    --info: 208 70% 70%;
+    --orange: 22 79% 63%;
+    --orange-ink: 22 79% 63%;
+    --orange-tint: 23 29% 18%;
+    --orange-line: 22 42% 40%;
+    --rail: 201 50% 8%;
+    --rail-active: 203 43% 18%;
+    --rail-hover: 202 44% 13%;
+    --rail-border: 200 35% 19%;
+    --rail-foreground: 190 20% 88%;
+    --rail-muted: 192 14% 65%;
+    --rail-port: 194 18% 52%;
+    --chart-download: 208 70% 70%;
+    --chart-upload: 22 79% 63%;
+    --chart-cpu: 155 46% 59%;
+    --chart-memory: 38 70% 63%;
+    --state-slash: 202 40% 9%;
+    --overlay: 201 50% 5%;
   }
 }
 
@@ -57,136 +170,385 @@
     @apply border-border;
   }
 
+  html {
+    background: hsl(var(--background));
+  }
+
   body {
     @apply bg-background text-foreground;
-    font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+    min-width: 320px;
+    font-family: "Archivo", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    font-feature-settings: 'ss01', 'ss03';
+    text-rendering: optimizeLegibility;
   }
 
   code, kbd, samp, pre, .font-mono {
-    font-family: 'JetBrains Mono', 'Cascadia Code', ui-monospace, monospace;
-    font-feature-settings: 'liga' 1, 'calt' 1;
+    font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
   }
 
   h1, h2, h3, h4, h5, h6, .font-display {
-    font-family: 'Oxanium', ui-sans-serif, system-ui, sans-serif;
-    letter-spacing: -0.01em;
+    font-family: "Archivo", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    letter-spacing: -0.015em;
+  }
+
+  select {
+    min-height: 2rem;
+    border: 1px solid hsl(var(--input));
+    border-radius: 0.25rem;
+    background-color: hsl(var(--card));
+    color: hsl(var(--foreground));
+    padding: 0 1.75rem 0 0.625rem;
+    font: inherit;
+    font-size: 0.75rem;
+  }
+
+  select:hover {
+    border-color: hsl(var(--muted-foreground) / 0.65);
+  }
+
+  input[type="checkbox"], input[type="radio"] {
+    accent-color: hsl(var(--primary));
+  }
+
+  textarea {
+    border: 1px solid hsl(var(--input));
+    border-radius: 0.25rem;
+    background-color: hsl(var(--card));
+    color: hsl(var(--foreground));
+    padding: 0.5rem 0.625rem;
+    font: inherit;
   }
 }
 
-/* Slim scrollbar */
-::-webkit-scrollbar { width: 4px; height: 4px; }
-::-webkit-scrollbar-track { background: transparent; }
+@layer components {
+  .page-shell {
+    @apply flex min-w-0 flex-col gap-4;
+  }
+
+  .page-header {
+    @apply flex min-w-0 flex-wrap items-end justify-between gap-3;
+  }
+
+  .page-heading {
+    @apply min-w-0;
+  }
+
+  .page-title {
+    @apply m-0 text-[1.65rem] font-bold leading-[1.08] tracking-[-0.025em] sm:text-[1.85rem];
+  }
+
+  .page-subtitle {
+    @apply mt-1 text-[0.8125rem] text-muted-foreground;
+  }
+
+  .page-actions {
+    @apply flex flex-wrap items-center gap-2;
+  }
+
+  .panel {
+    @apply relative min-w-0 overflow-hidden rounded-lg border border-border bg-card;
+  }
+
+  .panel-header {
+    @apply flex min-h-[42px] items-center justify-between gap-3 border-b border-border px-3 py-2 sm:px-4;
+  }
+
+  .panel-title {
+    @apply m-0 text-[0.8125rem] font-semibold leading-tight text-foreground;
+  }
+
+  .panel-meta {
+    @apply font-mono text-[0.6875rem] text-muted-foreground;
+  }
+
+  .panel-body {
+    @apply space-y-3 p-3 sm:p-4;
+  }
+
+  .form-well {
+    @apply border-b border-border bg-muted/40 p-3 sm:p-4;
+  }
+
+  .toolbar {
+    @apply flex flex-wrap items-center gap-2;
+  }
+
+  .empty-state {
+    @apply px-4 py-10 text-center text-[0.8125rem] text-muted-foreground;
+  }
+
+  .notice {
+    @apply flex flex-wrap items-center justify-between gap-2 border px-3 py-2 text-[0.8125rem];
+  }
+
+  .notice-warn {
+    border-color: hsl(var(--warning) / 0.4);
+    background: hsl(var(--warning) / 0.08);
+    color: hsl(var(--warning));
+  }
+
+  .notice-fault {
+    border-color: hsl(var(--destructive) / 0.38);
+    background: hsl(var(--destructive) / 0.07);
+    color: hsl(var(--destructive));
+  }
+
+  .notice-ok {
+    border-color: hsl(var(--success) / 0.38);
+    background: hsl(var(--success) / 0.07);
+    color: hsl(var(--success));
+  }
+
+  .segmented {
+    @apply inline-flex flex-wrap items-center gap-0 border border-border bg-card;
+  }
+
+  .segment {
+    @apply border-r border-border px-3 py-1.5 text-[0.75rem] font-semibold text-muted-foreground transition-colors last:border-r-0 hover:bg-accent hover:text-foreground;
+  }
+
+  .segment[data-active="true"] {
+    background: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+  }
+
+  .switch-track {
+    position: relative;
+    display: inline-flex;
+    height: 20px;
+    width: 36px;
+    flex: none;
+    align-items: center;
+    border: 1px solid hsl(var(--input));
+    border-radius: 3px;
+    background: hsl(var(--muted));
+    transition: background-color 140ms ease, border-color 140ms ease;
+  }
+
+  .switch-track[aria-checked="true"] {
+    border-color: hsl(var(--success));
+    background: hsl(var(--success));
+  }
+
+  .switch-thumb {
+    display: inline-block;
+    height: 12px;
+    width: 12px;
+    border-radius: 1px;
+    background: hsl(var(--card));
+    transition: transform 140ms ease;
+    transform: translateX(3px);
+  }
+
+  .switch-track[aria-checked="true"] .switch-thumb {
+    transform: translateX(19px);
+  }
+
+  .table-scroll {
+    @apply relative max-w-full overflow-x-auto;
+  }
+
+  .data-table {
+    @apply w-full border-collapse text-left text-[0.8125rem];
+  }
+
+  .data-table th {
+    @apply whitespace-nowrap border-b border-border px-3 py-2 text-[0.6875rem] font-semibold text-muted-foreground;
+  }
+
+  .data-table td {
+    @apply border-b border-border/70 px-3 py-2.5 align-middle;
+  }
+
+  .data-table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+
+  .data-table tbody tr:hover {
+    @apply bg-accent/60;
+  }
+
+  .state-mark {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    flex: none;
+    vertical-align: middle;
+  }
+
+  .state-mark.state-live {
+    border-radius: 1px;
+    background: hsl(var(--success));
+  }
+
+  .state-mark.state-degraded {
+    border-radius: 1px;
+    background: hsl(var(--warn-mark));
+    transform: rotate(45deg);
+  }
+
+  .state-mark.state-down {
+    position: relative;
+    border-radius: 1px;
+    background: hsl(var(--destructive));
+  }
+
+  .state-mark.state-down::after {
+    content: "";
+    position: absolute;
+    left: 1px;
+    right: 1px;
+    top: 3px;
+    height: 1.6px;
+    background: hsl(var(--state-slash));
+    transform: rotate(-45deg);
+  }
+
+  .state-mark.state-off {
+    border: 1.5px solid hsl(var(--off-mark));
+    border-radius: 1px;
+    background: transparent;
+  }
+
+  .state-label {
+    @apply inline-flex items-center gap-1.5 font-medium;
+  }
+
+  .rail-port {
+    width: 6px;
+    height: 6px;
+    flex: none;
+    border: 1px solid hsl(var(--rail-port));
+    border-radius: 1px;
+  }
+
+  .rail-link-active .rail-port {
+    border-color: hsl(var(--orange));
+    background: hsl(var(--orange));
+  }
+
+  .section-label {
+    @apply text-[0.75rem] font-semibold tracking-normal text-foreground;
+    font-family: "Archivo", ui-sans-serif, system-ui, sans-serif;
+    text-transform: none;
+  }
+
+  .muted-copy {
+    @apply text-[0.8125rem] text-muted-foreground;
+  }
+
+  .text-link {
+    @apply text-[0.75rem] font-semibold text-primary underline decoration-primary/35 underline-offset-4 hover:decoration-primary;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded border border-border px-1.5 py-0.5 font-mono text-[0.6875rem] font-medium text-muted-foreground;
+  }
+
+  .chip-pending {
+    border-color: hsl(var(--orange-line));
+    background: hsl(var(--orange-tint));
+    color: hsl(var(--orange-ink));
+  }
+
+  .chip-fault {
+    border-color: hsl(var(--destructive) / 0.35);
+    background: hsl(var(--destructive) / 0.08);
+    color: hsl(var(--destructive));
+  }
+
+  .chip-ok {
+    border-color: hsl(var(--success) / 0.35);
+    background: hsl(var(--success) / 0.08);
+    color: hsl(var(--success));
+  }
+
+  .mono-data {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
 ::-webkit-scrollbar-thumb {
   background: hsl(var(--border));
-  border-radius: 2px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
 }
-::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground)); }
 
-/* Selection */
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.55);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
 ::selection {
-  background: hsl(var(--primary) / 0.18);
+  background: hsl(var(--primary) / 0.2);
   color: hsl(var(--foreground));
 }
 
-/* Focus rings */
 :focus-visible {
-  outline: 1.5px solid hsl(var(--primary) / 0.8);
+  outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;
 }
 
-/* Nav active indicator */
-.nav-item-active {
-  position: relative;
-}
-.nav-item-active::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 2px;
-  height: 60%;
-  background: hsl(var(--primary));
-  border-radius: 0 1px 1px 0;
+.apexcharts-legend-text {
+  color: hsl(var(--muted-foreground)) !important;
 }
 
-/* Pulsing status dot */
-@keyframes status-pulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.6; transform: scale(0.85); }
-}
-.status-dot-live {
-  animation: status-pulse 2s ease-in-out infinite;
+.apexcharts-text {
+  fill: hsl(var(--muted-foreground));
 }
 
-/* Grid background for login */
-.grid-bg {
-  background-image:
-    linear-gradient(hsl(var(--border) / 0.5) 1px, transparent 1px),
-    linear-gradient(90deg, hsl(var(--border) / 0.5) 1px, transparent 1px);
-  background-size: 32px 32px;
-}
-
-/* Glow on primary elements */
-.glow-primary {
-  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.2),
-              0 0 16px hsl(var(--primary) / 0.08);
-}
-
-/* Subtle card hover */
-.card-hover {
-  transition: border-color 150ms ease, box-shadow 150ms ease;
-}
-.card-hover:hover {
-  border-color: hsl(var(--primary) / 0.3);
-  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.08);
-}
-
-/* Stat card top accent */
-.stat-card {
-  position: relative;
-  overflow: hidden;
-}
-.stat-card::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, hsl(var(--primary) / 0.5), transparent);
-}
-
-/* Section label style */
-.section-label {
-  font-family: 'Oxanium', ui-sans-serif, system-ui, sans-serif;
-  font-size: 0.625rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: hsl(var(--muted-foreground));
-}
-
-/* Sidebar group separator */
-.sidebar-group + .sidebar-group {
-  margin-top: 0.5rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid hsl(var(--border));
-}
-
-:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
-@media(max-width: 767px) {
-  nav a, button:not([role="switch"]) { min-height: 40px; }
-  main .grid > * { min-width: 0; }
-  main :has(> table) { overflow-x: auto; }
-  main table { white-space: nowrap; }
-  [role="dialog"]:not([class*="inset-y-0"]), [role="alertdialog"] {
-    max-width: 94vw; max-height: 90dvh; overflow: auto;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
-  main .flex.justify-between { flex-wrap: wrap; gap: .5rem; }
 }
-.apexcharts-legend-text { color: hsl(var(--muted-foreground)) !important; }
-.apexcharts-text { fill: hsl(var(--muted-foreground)); }
+
+@media (max-width: 767px) {
+  nav a, button:not([role="switch"]) {
+    min-height: 40px;
+  }
+
+  main .grid > * {
+    min-width: 0;
+  }
+
+  main :has(> table) {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  main table {
+    white-space: nowrap;
+  }
+
+  [role="dialog"]:not([class*="inset-y-0"]), [role="alertdialog"] {
+    max-width: 94vw;
+    max-height: 90dvh;
+    overflow: auto;
+  }
+
+  main .flex.justify-between {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+}

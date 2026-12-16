@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useServices, useEnableService, useDisableService, useAdGuardStatus, useEnableAdGuard, useDisableAdGuard } from "../hooks/useVyos";
-import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import ConfirmDialog from "../components/shared/ConfirmDialog";
+import PageHeader from "../components/shared/PageHeader";
+import { Button } from "../components/ui/button";
 import { Loader2, Package, ExternalLink, ChevronDown, ChevronUp, ShieldCheck, ArrowRight } from "lucide-react";
 
 interface ServiceStatus {
@@ -291,14 +292,12 @@ function ToggleSwitch({ checked, loading, disabled, onClick }: {
       aria-checked={checked}
       disabled={disabled}
       onClick={onClick}
-      className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50 ${
-        checked ? "bg-success" : "bg-muted-foreground/30"
-      }`}
+      className="switch-track focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45 disabled:opacity-50"
     >
       {loading ? (
-        <Loader2 className="h-3 w-3 animate-spin text-white absolute left-1/2 -translate-x-1/2" />
+        <Loader2 className="absolute left-1/2 h-3 w-3 -translate-x-1/2 animate-spin text-[hsl(var(--card))]" />
       ) : (
-        <span className={`inline-block h-3 w-3 rounded-full bg-white shadow-sm transition-transform ${checked ? "translate-x-5" : "translate-x-1"}`} />
+        <span className="switch-thumb" />
       )}
     </button>
   );
@@ -314,7 +313,7 @@ function CopyButton({ text }: { text: string }) {
   return (
     <button
       onClick={copy}
-      className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+      className="text-[0.6875rem] font-semibold text-muted-foreground transition-colors hover:text-foreground"
     >
       {copied ? "Copied!" : "Copy"}
     </button>
@@ -324,53 +323,60 @@ function CopyButton({ text }: { text: string }) {
 function PluginCard({ plugin }: { plugin: Plugin }) {
   const [expanded, setExpanded] = useState(false);
   return (
-    <Card className="flex flex-col">
-      <CardHeader className="pb-2">
-        <div className="flex items-start justify-between gap-2">
-          <CardTitle className="text-sm font-medium leading-tight">{plugin.name}</CardTitle>
-          <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-medium ${METHOD_STYLES[plugin.method]}`}>
-            {METHOD_LABELS[plugin.method]}
-          </span>
-        </div>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-2 flex-1">
-        <p className="text-xs text-muted-foreground leading-relaxed">{plugin.description}</p>
+    <article className="flex min-w-0 flex-col gap-2 bg-card p-3 sm:p-4">
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="text-xs font-semibold leading-tight">{plugin.name}</h3>
+        <span className={`chip shrink-0 ${METHOD_STYLES[plugin.method]}`}>
+          {METHOD_LABELS[plugin.method]}
+        </span>
+      </div>
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        {plugin.description}
+      </p>
 
-        {plugin.command && (
-          <div className="rounded border bg-muted/50">
-            <div className="flex items-center justify-between border-b px-2 py-1">
-              <span className="text-xs text-muted-foreground">Install command</span>
-              <div className="flex items-center gap-2">
-                <CopyButton text={plugin.command} />
-                <button
-                  onClick={() => setExpanded(!expanded)}
-                  className="text-muted-foreground hover:text-foreground"
-                >
-                  {expanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-                </button>
-              </div>
+      {plugin.command && (
+        <div className="border border-border bg-muted/40">
+          <div className="flex items-center justify-between gap-2 border-b border-border px-2 py-1">
+            <span className="text-[0.6875rem] text-muted-foreground">
+              Install command
+            </span>
+            <div className="flex items-center gap-2">
+              <CopyButton text={plugin.command} />
+              <button
+                type="button"
+                aria-label={expanded ? "Hide install command" : "Show install command"}
+                aria-expanded={expanded}
+                onClick={() => setExpanded(!expanded)}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                {expanded ? (
+                  <ChevronUp className="h-3 w-3" aria-hidden />
+                ) : (
+                  <ChevronDown className="h-3 w-3" aria-hidden />
+                )}
+              </button>
             </div>
-            {expanded && (
-              <pre className="px-2 py-1.5 text-xs font-mono overflow-x-auto text-foreground/80 whitespace-pre-wrap">
-                {plugin.command}
-              </pre>
-            )}
           </div>
-        )}
+          {expanded && (
+            <pre className="overflow-x-auto whitespace-pre-wrap px-2 py-1.5 font-mono text-[0.6875rem] text-foreground/85">
+              {plugin.command}
+            </pre>
+          )}
+        </div>
+      )}
 
-        {plugin.docsUrl && (
-          <a
-            href={plugin.docsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-auto flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
-          >
-            <ExternalLink className="h-3 w-3" />
-            Documentation
-          </a>
-        )}
-      </CardContent>
-    </Card>
+      {plugin.docsUrl && (
+        <a
+          href={plugin.docsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-auto flex items-center gap-1 text-[0.6875rem] font-semibold text-link"
+        >
+          <ExternalLink className="h-3 w-3" aria-hidden />
+          Documentation
+        </a>
+      )}
+    </article>
   );
 }
 
@@ -403,34 +409,64 @@ export default function Services() {
     : PLUGINS.filter((p) => p.category === activeCategory);
 
   return (
-    <div className="space-y-8">
-      <h1 className="font-display text-xl font-semibold tracking-tight">Service Manager</h1>
+    <div className="page-shell">
+      <PageHeader
+        title="Services"
+        description="Switch router services on or off and browse supported homelab add-ons."
+        actions={
+          <span className="chip">
+            {services.filter((svc) => svc.enabled).length} enabled
+          </span>
+        }
+      />
 
-      {/* Active services toggle grid */}
-      <div>
-        <h2 className="section-label mb-3">Active Services</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {isLoading && (
-            <div className="col-span-full flex items-center gap-2 text-sm text-muted-foreground py-4">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Loading services…
-            </div>
-          )}
-          {services.map((svc) => (
-            <Card key={svc.name}>
-              <CardHeader className="pb-2">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-sm font-medium">
-                    {SERVICE_LABELS[svc.name] ?? svc.name}
-                  </CardTitle>
-                  {isFetching && !isPendingFor(svc.name) && (
-                    <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />
-                  )}
+      <section className="panel">
+        <div className="panel-header">
+          <h2 className="panel-title">Router services</h2>
+          <span className="panel-meta">
+            Changes apply immediately · AdGuard Home runs as a container
+          </span>
+        </div>
+        {isLoading ? (
+          <div className="flex items-center gap-2 px-3 py-6 text-sm text-muted-foreground sm:px-4">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            Loading services…
+          </div>
+        ) : (
+          <div className="divide-y divide-border">
+            {services.map((svc) => (
+              <div
+                key={svc.name}
+                className="flex flex-wrap items-center justify-between gap-3 px-3 py-3 sm:px-4"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span
+                      aria-hidden
+                      className={`state-mark ${
+                        svc.enabled ? "state-live" : "state-off"
+                      }`}
+                    />
+                    <h3 className="text-xs font-semibold">
+                      {SERVICE_LABELS[svc.name] ?? svc.name}
+                    </h3>
+                    {isFetching && !isPendingFor(svc.name) && (
+                      <Loader2
+                        className="h-3 w-3 animate-spin text-muted-foreground"
+                        aria-hidden
+                      />
+                    )}
+                  </div>
+                  <p className="mt-0.5 font-mono text-[0.6875rem] text-muted-foreground">
+                    {svc.name}
+                  </p>
                 </div>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-center justify-between">
-                  <span className={`text-xs font-mono font-medium ${svc.enabled ? "text-success" : "text-muted-foreground"}`}>
+                <div className="flex items-center gap-3">
+                  <span
+                    className={`font-mono text-[0.6875rem] font-semibold ${
+                      svc.enabled ? "text-success" : "text-muted-foreground"
+                    }`}
+                  >
                     {svc.enabled ? "Enabled" : "Disabled"}
                   </span>
                   <ToggleSwitch
@@ -440,27 +476,54 @@ export default function Services() {
                     onClick={() => handleToggle(svc)}
                   />
                 </div>
-                <p className="mt-1 text-xs text-muted-foreground font-mono">{svc.name}</p>
-              </CardContent>
-            </Card>
-          ))}
-
-          {/* AdGuard Home — container-based service */}
-          <Card className={adguardStatus?.configured ? "border-success/30" : ""}>
-            <CardHeader className="pb-2">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-medium flex items-center gap-1.5">
-                  <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground" />
-                  AdGuard Home
-                </CardTitle>
-                {agLoading && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
               </div>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className={`text-xs font-mono font-medium ${adguardStatus?.configured ? "text-success" : "text-muted-foreground"}`}>
+            ))}
+
+            <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-3 sm:px-4">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span
+                    aria-hidden
+                    className={`state-mark ${
+                      adguardStatus?.configured ? "state-live" : "state-off"
+                    }`}
+                  />
+                  <h3 className="flex items-center gap-1.5 text-xs font-semibold">
+                    <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+                    AdGuard Home
+                  </h3>
+                  {agLoading && (
+                    <Loader2
+                      className="h-3 w-3 animate-spin text-muted-foreground"
+                      aria-hidden
+                    />
+                  )}
+                </div>
+                <p className="mt-0.5 font-mono text-[0.6875rem] text-muted-foreground">
+                  container · adguard
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                {adguardStatus?.configured && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => navigate("/adguard")}
+                  >
+                    Configure <ArrowRight className="h-3 w-3" aria-hidden />
+                  </Button>
+                )}
+                <span
+                  className={`font-mono text-[0.6875rem] font-semibold ${
+                    adguardStatus?.configured
+                      ? "text-success"
+                      : "text-muted-foreground"
+                  }`}
+                >
                   {adguardStatus?.configured
-                    ? adguardStatus?.running ? "Running" : "Configured"
+                    ? adguardStatus?.running
+                      ? "Running"
+                      : "Configured"
                     : "Disabled"}
                 </span>
                 {adguardStatus?.configured ? (
@@ -481,58 +544,44 @@ export default function Services() {
                   />
                 )}
               </div>
-              <p className="text-xs text-muted-foreground font-mono">container · adguard</p>
-              {adguardStatus?.configured && (
-                <button
-                  onClick={() => navigate("/adguard")}
-                  className="flex items-center gap-1 text-xs text-primary hover:underline"
-                >
-                  Configure <ArrowRight className="h-3 w-3" />
-                </button>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+            </div>
+          </div>
+        )}
+      </section>
 
-      {/* Plugin catalog */}
-      <div>
-        <div className="mb-4 flex items-center gap-3">
-          <Package className="h-3.5 w-3.5 text-muted-foreground" />
-          <h2 className="section-label">Homelab Plugin Catalog</h2>
-          <span className="rounded border border-border bg-muted px-2 py-0.5 text-2xs font-mono text-muted-foreground">
-            {PLUGINS.length} plugins · read-only
-          </span>
+      <section className="panel">
+        <div className="panel-header flex-wrap gap-x-4 gap-y-2">
+          <div className="flex items-center gap-2">
+            <Package className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+            <h2 className="panel-title">Homelab plugin catalog</h2>
+            <span className="chip">{PLUGINS.length} read-only</span>
+          </div>
+          <div className="segmented" role="group" aria-label="Plugin categories">
+            {["All", ...CATEGORIES].map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                data-active={activeCategory === cat}
+                aria-pressed={activeCategory === cat}
+                onClick={() => setActiveCategory(cat)}
+                className="segment"
+              >
+                {cat}
+                {cat !== "All" && (
+                  <span className="ml-1 font-mono text-[0.625rem] opacity-75">
+                    {PLUGINS.filter((p) => p.category === cat).length}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
         </div>
-
-        {/* Category filter tabs */}
-        <div className="mb-4 flex flex-wrap gap-1.5">
-          {["All", ...CATEGORIES].map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setActiveCategory(cat)}
-              className={`rounded border px-2.5 py-1 text-2xs font-mono font-medium transition-colors ${
-                activeCategory === cat
-                  ? "bg-primary/10 border-primary/40 text-primary"
-                  : "border-border bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground"
-              }`}
-            >
-              {cat}
-              {cat !== "All" && (
-                <span className="ml-1 opacity-70">
-                  {PLUGINS.filter((p) => p.category === cat).length}
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 gap-px bg-border sm:grid-cols-2 xl:grid-cols-3">
           {filteredPlugins.map((plugin) => (
             <PluginCard key={plugin.name} plugin={plugin} />
           ))}
         </div>
-      </div>
+      </section>
     </div>
   );
 }

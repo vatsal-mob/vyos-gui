@@ -29,12 +29,12 @@ const labels: Record<string, string> = {
 export function Events({ rows }: { rows: Notice[] }) {
   if (!rows.length)
     return (
-      <p className="py-5 text-sm text-muted-foreground">
+      <p className="py-6 text-[0.8125rem] text-muted-foreground">
         No events recorded yet.
       </p>
     );
   return (
-    <ul className="divide-y">
+    <ul className="divide-y divide-border border-y border-border">
       {rows.map((row) => {
         const Icon =
           {
@@ -46,22 +46,24 @@ export function Events({ rows }: { rows: Notice[] }) {
           }[row.category] ?? Settings2;
         const color =
           row.category === "alert"
-            ? "text-warning"
+            ? "text-destructive"
             : row.category === "recovery"
               ? "text-success"
               : "text-primary";
         return (
-          <li key={row.id} className="flex items-start gap-3 py-3">
-            <Icon size={16} className={color + " mt-0.5 shrink-0"} />
+          <li key={row.id} className="flex items-start gap-2.5 py-2.5">
+            <Icon size={15} className={color + " mt-0.5 shrink-0"} />
             <div className="min-w-0 flex-1">
-              <p className="text-sm break-words">{row.message}</p>
-              <p className="text-xs text-muted-foreground capitalize">
+              <p className="break-words text-[0.8125rem] leading-snug text-foreground">
+                {row.message}
+              </p>
+              <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">
                 {row.category} · {new Date(row.ts * 1000).toLocaleString()}
               </p>
             </div>
             {!row.seen && (
               <span
-                className="size-2 mt-1 rounded-full bg-primary"
+                className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-[1px] bg-orange"
                 aria-label="Unread"
               />
             )}
@@ -96,46 +98,59 @@ export default function Notifications() {
       }}
     >
       <Dialog.Trigger
-        className="relative p-1 hover:bg-muted rounded"
+        className="relative grid h-8 w-8 place-items-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         aria-label={`Notifications, ${data?.unread ?? 0} unread`}
       >
         <Bell size={16} />
         {!!data?.unread && (
-          <span className="absolute -top-1.5 -right-1.5 rounded-full bg-primary text-primary-foreground px-1 text-[10px] font-semibold">
+          <span className="absolute right-0 top-0 grid min-w-[14px] place-items-center rounded-full bg-destructive px-1 font-mono text-[9px] font-semibold leading-[14px] text-destructive-foreground">
             {data.unread > 99 ? "99+" : data.unread}
           </span>
         )}
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 bg-black/40 z-50" />
-        <Dialog.Content className="fixed right-0 inset-y-0 z-50 bg-card p-5 w-full max-w-md shadow-xl overflow-y-auto border-l">
-          <div className="flex justify-between items-center">
-            <Dialog.Title className="text-lg font-semibold">
-              Notifications
-            </Dialog.Title>
-            <Dialog.Close aria-label="Close notifications" className="p-1">
-              <X size={18} />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-[hsl(var(--overlay)/0.55)]" />
+        <Dialog.Content className="fixed inset-y-0 right-0 z-50 w-full max-w-md overflow-y-auto border-l border-border bg-card p-4 text-card-foreground sm:p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <Dialog.Title className="text-[1.05rem] font-semibold leading-tight">
+                Notifications
+              </Dialog.Title>
+              <Dialog.Description className="mt-1 text-xs text-muted-foreground">
+                Router events and monitoring thresholds
+              </Dialog.Description>
+            </div>
+            <Dialog.Close
+              aria-label="Close notifications"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            >
+              <X size={17} />
             </Dialog.Close>
           </div>
-          <Dialog.Description className="text-xs text-muted-foreground mt-1">
-            Router events and monitoring thresholds
-          </Dialog.Description>
-          <div className="flex gap-2 my-5">
+
+          <div className="my-4 flex gap-1 rounded border border-border bg-background p-1">
             {["History", "Thresholds"].map((title, i) => (
-              <Button
+              <button
                 key={title}
-                variant={settings === Boolean(i) ? "secondary" : "ghost"}
+                type="button"
+                aria-pressed={settings === Boolean(i)}
+                className={`flex-1 rounded border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  settings === Boolean(i)
+                    ? "border-border bg-card text-foreground"
+                    : "border-transparent text-muted-foreground hover:text-foreground"
+                }`}
                 onClick={() => {
                   setSettings(!!i);
                   edit.reset();
                 }}
               >
                 {title}
-              </Button>
+              </button>
             ))}
           </div>
+
           {(isError || edit.isError) && (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className="text-[0.8125rem] text-destructive">
               Could not update notifications.
             </p>
           )}
@@ -155,14 +170,14 @@ export default function Notifications() {
                   );
                 }}
               >
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs leading-relaxed text-muted-foreground">
                   Alert at or above each value. Changes take effect on the next
                   minute sample for the configured router.
                 </p>
                 {Object.entries(data.limits).map(([key, value]) => (
                   <label
                     key={key}
-                    className="grid items-center grid-cols-[1fr_110px] gap-2 text-sm"
+                    className="grid grid-cols-[1fr_112px] items-center gap-2 text-xs font-medium"
                   >
                     {labels[key]}
                     <Input
@@ -184,17 +199,17 @@ export default function Notifications() {
                 ))}
                 <Button disabled={edit.isPending}>Save thresholds</Button>
                 {edit.isSuccess && (
-                  <p role="status" className="text-success text-sm">
+                  <p role="status" className="text-[0.8125rem] text-success">
                     Thresholds saved
                   </p>
                 )}
               </form>
             ) : (
               <>
-                <div className="flex items-center justify-between gap-2">
+                <div className="mb-3 flex items-center justify-between gap-2">
                   <select
                     aria-label="Event type"
-                    className="p-2 border rounded bg-background text-xs capitalize"
+                    className="h-8 max-w-[180px] capitalize"
                     value={filter}
                     onChange={(e) => setFilter(e.target.value)}
                   >

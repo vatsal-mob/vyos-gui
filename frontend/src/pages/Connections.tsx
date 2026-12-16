@@ -5,13 +5,8 @@ import { Loader2 } from "lucide-react";
 import { apiError } from "../api/client";
 import { useConntrack } from "../hooks/useVyos";
 import { Button } from "../components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "../components/ui/card";
 import { Input } from "../components/ui/input";
+import PageHeader from "../components/shared/PageHeader";
 
 interface ConntrackEntry {
   protocol: string;
@@ -63,84 +58,103 @@ export default function Connections() {
   }, [entries, search, sort]);
 
   return (
-    <div className="space-y-6">
-      <h1 className="font-display text-xl font-semibold tracking-tight">
-        Connection Tracker
-      </h1>
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-base">
-              Active Connections (IPv4)
-            </CardTitle>
+    <div className="page-shell">
+      <PageHeader
+        title="Connection tracker"
+        description="Active IPv4 flows read from the router’s conntrack table. Sort or filter without leaving the live view."
+      />
+
+      <section className="panel">
+        <div className="panel-header flex-wrap gap-x-4 gap-y-1">
+          <div className="flex min-w-0 items-center gap-2">
+            <h2 className="panel-title">Active connections (IPv4)</h2>
+            {data && (
+              <span className="chip">
+                {entries.length.toLocaleString()} total
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
             {isFetching && (
               <Loader2
-                className="h-4 w-4 animate-spin text-muted-foreground"
+                className="h-3.5 w-3.5 animate-spin text-muted-foreground"
                 aria-hidden
               />
             )}
+            {data && (
+              <span className="panel-meta">
+                Updated{" "}
+                <time dateTime={new Date(dataUpdatedAt).toISOString()}>
+                  {new Date(dataUpdatedAt).toLocaleTimeString()}
+                </time>
+              </span>
+            )}
           </div>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {isError && (
-            <div
-              role="alert"
-              className="flex flex-wrap items-center gap-2 text-sm text-destructive"
-            >
+        </div>
+
+        {isError && (
+          <div
+            role="alert"
+            className="notice notice-fault m-3 sm:m-4"
+          >
+            <span>
               {apiError(error, "Could not refresh connections.")}
               {data && " Showing the last successful result."}
-              <Button variant="outline" size="sm" onClick={() => refetch()}>
-                Retry
-              </Button>
-            </div>
-          )}
-          {data && (
-            <div className="flex flex-wrap gap-3">
-              <Input
-                className="w-full max-w-xs"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                aria-label="Filter connections"
-                placeholder="Filter by address, protocol or state"
-              />
-              <select
-                className="rounded border bg-background px-2 text-sm"
-                aria-label="Sort connections"
-                value={sort}
-                onChange={(e) => setSort(e.target.value as Sort)}
-              >
-                <option value="router">Router order</option>
-                <option value="bytes">Most bytes</option>
-                <option value="packets">Most packets</option>
-              </select>
-            </div>
-          )}
-          {isLoading && (
-            <p role="status" className="text-sm text-muted-foreground">
-              Loading connection table…
+            </span>
+            <Button variant="outline" size="sm" onClick={() => refetch()}>
+              Retry
+            </Button>
+          </div>
+        )}
+
+        <div className="border-b border-border bg-card p-3 sm:p-4">
+          <div className="toolbar">
+            <Input
+              className="min-w-0 flex-1 basis-[220px]"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Filter connections"
+              placeholder="Filter by address, protocol or state"
+            />
+            <select
+              aria-label="Sort connections"
+              value={sort}
+              onChange={(e) => setSort(e.target.value as Sort)}
+            >
+              <option value="router">Router order</option>
+              <option value="bytes">Most bytes</option>
+              <option value="packets">Most packets</option>
+            </select>
+          </div>
+        </div>
+
+        {isLoading && (
+          <p role="status" className="empty-state">
+            Loading connection table…
+          </p>
+        )}
+
+        {data &&
+          (rows.length ? (
+            <ConnectionTable key={`${sort}:${search}`} rows={rows} />
+          ) : (
+            <p className="empty-state">
+              {entries.length
+                ? "No matching connections."
+                : "No active connections found."}
             </p>
-          )}
-          {data &&
-            (rows.length ? (
-              <ConnectionTable key={`${sort}:${search}`} rows={rows} />
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                {entries.length
-                  ? "No matching connections."
-                  : "No active connections found."}
-              </p>
-            ))}
-          {data && (
-            <p className="text-xs text-muted-foreground">
-              {rows.length.toLocaleString()} of{" "}
-              {entries.length.toLocaleString()} entries · Updated{" "}
-              <time dateTime={new Date(dataUpdatedAt).toISOString()}>
-                {new Date(dataUpdatedAt).toLocaleTimeString()}
-              </time>
-            </p>
-          )}
-        </CardContent>
-      </Card>
+          ))}
+
+        {data && (
+          <div className="border-t border-border px-3 py-2 font-mono text-[0.6875rem] text-muted-foreground sm:px-4">
+            {rows.length.toLocaleString()} of{" "}
+            {entries.length.toLocaleString()} entries · Updated{" "}
+            <time dateTime={new Date(dataUpdatedAt).toISOString()}>
+              {new Date(dataUpdatedAt).toLocaleTimeString()}
+            </time>
+          </div>
+        )}
+      </section>
     </div>
   );
 }
@@ -161,16 +175,20 @@ function ConnectionTable({ rows }: { rows: ConntrackEntry[] }) {
       role="region"
       aria-label="Scrollable connection table"
       tabIndex={0}
-      className="overflow-auto rounded border"
+      className="max-w-full overflow-auto"
       onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
       style={{ maxHeight: VIEWPORT_HEIGHT }}
     >
       <table
-        className="w-full whitespace-nowrap text-sm"
+        className="w-full whitespace-nowrap text-left text-xs"
         aria-rowcount={rows.length + 1}
       >
-        <thead className="sticky top-0 bg-card">
-          <tr aria-rowindex={1} style={{ height: ROW_HEIGHT }}>
+        <thead className="sticky top-0 z-10 bg-card">
+          <tr
+            aria-rowindex={1}
+            style={{ height: ROW_HEIGHT }}
+            className="border-b border-border"
+          >
             {[
               "Protocol",
               "Source",
@@ -182,7 +200,7 @@ function ConnectionTable({ rows }: { rows: ConntrackEntry[] }) {
               <th
                 key={label}
                 scope="col"
-                className="px-2 text-left font-medium text-muted-foreground"
+                className="px-3 text-left text-[0.6875rem] font-semibold text-muted-foreground"
               >
                 {label}
               </th>
@@ -200,20 +218,28 @@ function ConnectionTable({ rows }: { rows: ConntrackEntry[] }) {
               key={start + index}
               aria-rowindex={start + index + 2}
               style={{ height: ROW_HEIGHT }}
-              className="shadow-[inset_0_-1px_hsl(var(--border))] font-mono text-xs hover:bg-muted/50"
+              className="border-b border-border/70 font-mono text-xs last:border-b-0 hover:bg-accent/50"
             >
-              <td className="px-2 uppercase">{row.protocol}</td>
-              <td className="px-2">
+              <td className="px-3 py-2">
+                <span className="inline-flex rounded border border-border bg-muted px-1.5 py-0.5 text-[0.625rem] font-semibold uppercase text-muted-foreground">
+                  {row.protocol}
+                </span>
+              </td>
+              <td className="px-3 py-2">
                 {row.src}
                 {row.sport ? `:${row.sport}` : ""}
               </td>
-              <td className="px-2">
+              <td className="px-3 py-2">
                 {row.dst}
                 {row.dport ? `:${row.dport}` : ""}
               </td>
-              <td className="px-2">{row.state || "—"}</td>
-              <td className="px-2">{row.bytes?.toLocaleString() ?? "—"}</td>
-              <td className="px-2">{row.packets?.toLocaleString() ?? "—"}</td>
+              <td className="px-3 py-2">{row.state || "—"}</td>
+              <td className="px-3 py-2 text-right tabular-nums">
+                {row.bytes?.toLocaleString() ?? "—"}
+              </td>
+              <td className="px-3 py-2 text-right tabular-nums">
+                {row.packets?.toLocaleString() ?? "—"}
+              </td>
             </tr>
           ))}
           {end < rows.length && (

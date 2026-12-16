@@ -3,15 +3,15 @@ import { Button } from "../ui/button";
 
 export function PageSkeleton() {
   return (
-    <div role="status" className="space-y-4">
+    <div role="status" className="page-shell">
       <span className="sr-only">Loading page</span>
       <div
         aria-hidden
-        className="h-7 w-40 rounded bg-muted motion-safe:animate-pulse"
+        className="h-8 w-48 rounded bg-muted motion-safe:animate-pulse"
       />
       <div
         aria-hidden
-        className="h-40 rounded-lg border bg-card motion-safe:animate-pulse"
+        className="h-44 rounded-lg border border-border bg-card motion-safe:animate-pulse"
       />
     </div>
   );
@@ -19,9 +19,9 @@ export function PageSkeleton() {
 
 export function PageError({ retry }: { retry?: () => void }) {
   return (
-    <section role="alert" className="space-y-3 rounded-lg border bg-card p-4">
-      <h1 className="font-semibold">This page could not load</h1>
-      <p className="text-sm text-muted-foreground">
+    <section role="alert" className="panel space-y-3 p-5">
+      <h1 className="text-base font-semibold">This page could not load</h1>
+      <p className="text-[0.8125rem] text-muted-foreground">
         Reload the app if the problem continues.
       </p>
       <div className="flex flex-wrap gap-2">

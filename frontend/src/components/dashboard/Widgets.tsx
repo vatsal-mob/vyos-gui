@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { ArrowUp, ArrowDown, Settings2 } from "lucide-react";
+import { Button } from "../ui/button";
 
 type Slot = { name: string; wide: boolean; hidden: boolean };
 const key = "vyos-dashboard-layout";
@@ -35,23 +36,35 @@ export default function Widgets({
     save(next);
   }
   return (
-    <>
-      <div className="flex justify-between items-center">
-        <h2 className="font-display font-semibold">Operations</h2>
-        <button
-          className="flex gap-2 items-center text-xs hover:text-primary"
+    <section className="min-w-0 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-[15px] font-semibold text-foreground">Operations</h2>
+        <Button
+          variant="ghost"
+          size="sm"
           aria-expanded={editing}
           onClick={() => setEditing(!editing)}
         >
-          <Settings2 size={15} />
+          <Settings2 size={14} aria-hidden />
           Customize
-        </button>
+        </Button>
       </div>
       {editing && (
-        <div className="bg-card border rounded-xl p-4 text-sm">
+        <div className="panel p-3 text-[0.8125rem] sm:p-4">
+          <div className="mb-1 flex items-center justify-between gap-3 border-b border-border pb-2">
+            <span className="font-semibold text-foreground">
+              Customize operations
+            </span>
+            <span className="panel-meta">
+              {layout.filter((slot) => !slot.hidden).length} visible
+            </span>
+          </div>
           {layout.map(({ name, wide, hidden }, i) => (
-            <div key={name} className="flex gap-3 items-center border-b py-2">
-              <label className="flex-1">
+            <div
+              key={name}
+              className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border/70 py-2.5 last:border-b-0"
+            >
+              <label className="flex min-w-0 flex-1 items-center gap-2">
                 <input
                   type="checkbox"
                   checked={!hidden}
@@ -62,10 +75,10 @@ export default function Widgets({
                       ),
                     )
                   }
-                />{" "}
-                {name}
+                />
+                <span className="min-w-0 break-words">{name}</span>
               </label>
-              <label className="text-xs">
+              <label className="flex items-center gap-2 text-[11.5px] text-muted-foreground">
                 <input
                   type="checkbox"
                   checked={wide}
@@ -76,31 +89,41 @@ export default function Widgets({
                       ),
                     )
                   }
-                />{" "}
+                />
                 Full width
               </label>
-              <button
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
                 aria-label={"Move " + name + " up"}
                 disabled={!i}
                 onClick={() => move(i, -1)}
               >
-                <ArrowUp size={16} />
-              </button>
-              <button
+                <ArrowUp size={14} />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
                 aria-label={"Move " + name + " down"}
                 disabled={i === layout.length - 1}
                 onClick={() => move(i, 1)}
               >
-                <ArrowDown size={16} />
-              </button>
+                <ArrowDown size={14} />
+              </Button>
             </div>
           ))}
-          <button className="text-primary mt-3" onClick={() => save(defaults)}>
+          <button
+            type="button"
+            className="text-link mt-3"
+            onClick={() => save(defaults)}
+          >
             Reset layout
           </button>
         </div>
       )}
-      <div className="grid xl:grid-cols-2 gap-4">
+      <div className="grid min-w-0 gap-4 xl:grid-cols-2">
         {layout
           .filter((s) => !s.hidden)
           .map((s) => (
@@ -112,6 +135,6 @@ export default function Widgets({
             </div>
           ))}
       </div>
-    </>
+    </section>
   );
 }

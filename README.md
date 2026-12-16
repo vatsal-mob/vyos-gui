@@ -14,7 +14,7 @@ A self-hosted web interface for [VyOS](https://vyos.io/) Community Edition. Mana
 
 | Section | Capabilities |
 |---|---|
-| **Dashboard** | WAN and system health, interface counters, synchronized charts, CSV export, 30-day comparisons and alerts |
+| **Dashboard** | Management launchpad for every router area, followed by WAN and system health, interface counters, synchronized charts, CSV export, 30-day comparisons and alerts |
 | **Devices** | Device profiles, observed connectivity, lease and VLAN details, saved filters, CSV and reservation review |
 | **Homepage** | Anonymous resource, WAN, interface and DHCP totals |
 | **Interfaces** | List all interfaces, view/edit IPs, enable/disable, link state |
@@ -103,8 +103,12 @@ Browser → React (port 3000) → FastAPI backend (port 8000) → VyOS HTTP API 
 ```
 
 - **Backend**: Python 3.12 + FastAPI. Tries the VyOS HTTP REST API first; falls back to Paramiko SSH if the API key is not set or unreachable.
-- **Frontend**: React 18 + TypeScript + Vite + Tailwind CSS + shadcn/ui + Recharts.
+- **Frontend**: React 18 + TypeScript + Vite + Tailwind CSS + shadcn/ui + Recharts. Uses the Cabling Schedule design system with self-hosted Archivo and IBM Plex Mono fonts; see [DESIGN.md](DESIGN.md).
 - **Auth**: JWT session cookie; VyOS credentials are AES-encrypted inside the session token and never stored on disk.
+
+### Interface design
+
+The app uses the **Cabling Schedule** system: a navy management rail, attached port banks with 1px seams, pair-colour blue and orange data inks, shape-coded states, and flat elevation in light and dark themes. The dashboard leads with the management port bank and places the daily health check below it. Standard web controls, review flows and responsive layouts at 375, 768 and 1440 pixels stay intact. [DESIGN.md](DESIGN.md) documents the tokens and components; [PRODUCT.md](PRODUCT.md) records product truth and constraints. Fonts are bundled with the frontend, so the UI makes no external font requests.
 
 ## Development
 

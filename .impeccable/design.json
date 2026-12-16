@@ -1,0 +1,290 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-16T16:52:22Z",
+  "title": "Design System: VyOS GUI",
+  "extensions": {
+    "colorMeta": {
+      "pair-blue": {
+        "role": "primary",
+        "displayName": "Pair Blue",
+        "canonical": "hsl(211 64% 40%)",
+        "tonalRamp": ["hsl(211 42% 15%)", "hsl(211 54% 25%)", "hsl(211 64% 35%)", "hsl(211 64% 45%)", "hsl(211 64% 55%)", "hsl(211 61% 65%)", "hsl(211 50% 78%)", "hsl(211 31% 93%)"]
+      },
+      "pair-orange": {
+        "role": "secondary",
+        "displayName": "Pair Orange",
+        "canonical": "hsl(20 71% 46%)",
+        "tonalRamp": ["hsl(20 46% 15%)", "hsl(20 60% 25%)", "hsl(20 71% 35%)", "hsl(20 71% 45%)", "hsl(20 71% 55%)", "hsl(20 67% 65%)", "hsl(20 55% 78%)", "hsl(20 34% 93%)"]
+      },
+      "state-live": {
+        "role": "tertiary",
+        "displayName": "Live Green",
+        "canonical": "hsl(154 46% 34%)",
+        "tonalRamp": ["hsl(154 30% 15%)", "hsl(154 39% 25%)", "hsl(154 46% 35%)", "hsl(154 46% 45%)", "hsl(154 46% 55%)", "hsl(154 44% 65%)", "hsl(154 36% 78%)", "hsl(154 22% 93%)"]
+      },
+      "state-degraded": {
+        "role": "tertiary",
+        "displayName": "Degraded Amber",
+        "canonical": "hsl(38 76% 40%)",
+        "tonalRamp": ["hsl(38 49% 15%)", "hsl(38 65% 25%)", "hsl(38 76% 35%)", "hsl(38 76% 45%)", "hsl(38 76% 55%)", "hsl(38 72% 65%)", "hsl(38 59% 78%)", "hsl(38 36% 93%)"]
+      },
+      "state-down": {
+        "role": "tertiary",
+        "displayName": "Down Red",
+        "canonical": "hsl(4 59% 48%)",
+        "tonalRamp": ["hsl(4 38% 15%)", "hsl(4 50% 25%)", "hsl(4 59% 35%)", "hsl(4 59% 45%)", "hsl(4 59% 55%)", "hsl(4 56% 65%)", "hsl(4 46% 78%)", "hsl(4 28% 93%)"]
+      },
+      "state-off": {
+        "role": "tertiary",
+        "displayName": "Off Gray",
+        "canonical": "hsl(191 10% 60%)",
+        "tonalRamp": ["hsl(191 6% 15%)", "hsl(191 8% 25%)", "hsl(191 10% 35%)", "hsl(191 10% 45%)", "hsl(191 10% 55%)", "hsl(191 10% 65%)", "hsl(191 8% 78%)", "hsl(191 5% 93%)"]
+      },
+      "cabling-ground": {
+        "role": "neutral",
+        "displayName": "Cabling Ground",
+        "canonical": "hsl(150 15% 95%)",
+        "tonalRamp": ["hsl(150 10% 15%)", "hsl(150 13% 25%)", "hsl(150 15% 35%)", "hsl(150 15% 45%)", "hsl(150 15% 55%)", "hsl(150 14% 65%)", "hsl(150 12% 78%)", "hsl(150 7% 93%)"]
+      },
+      "label-white": {
+        "role": "neutral",
+        "displayName": "Label White",
+        "canonical": "hsl(0 0% 100%)",
+        "tonalRamp": ["hsl(0 0% 15%)", "hsl(0 0% 25%)", "hsl(0 0% 35%)", "hsl(0 0% 45%)", "hsl(0 0% 55%)", "hsl(0 0% 65%)", "hsl(0 0% 78%)", "hsl(0 0% 93%)"]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Operational Ink",
+        "canonical": "hsl(206 37% 12%)",
+        "tonalRamp": ["hsl(206 24% 15%)", "hsl(206 31% 25%)", "hsl(206 37% 35%)", "hsl(206 37% 45%)", "hsl(206 37% 55%)", "hsl(206 35% 65%)", "hsl(206 29% 78%)", "hsl(206 18% 93%)"]
+      },
+      "muted-ink": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "hsl(196 11% 41%)",
+        "tonalRamp": ["hsl(196 7% 15%)", "hsl(196 9% 25%)", "hsl(196 11% 35%)", "hsl(196 11% 45%)", "hsl(196 11% 55%)", "hsl(196 10% 65%)", "hsl(196 9% 78%)", "hsl(196 5% 93%)"]
+      },
+      "muted-surface": {
+        "role": "neutral",
+        "displayName": "Muted Surface",
+        "canonical": "hsl(160 14% 91%)",
+        "tonalRamp": ["hsl(160 9% 15%)", "hsl(160 12% 25%)", "hsl(160 14% 35%)", "hsl(160 14% 45%)", "hsl(160 14% 55%)", "hsl(160 13% 65%)", "hsl(160 11% 78%)", "hsl(160 7% 93%)"]
+      },
+      "panel-border": {
+        "role": "neutral",
+        "displayName": "Panel Border",
+        "canonical": "hsl(162 14% 85%)",
+        "tonalRamp": ["hsl(162 9% 15%)", "hsl(162 12% 25%)", "hsl(162 14% 35%)", "hsl(162 14% 45%)", "hsl(162 14% 55%)", "hsl(162 13% 65%)", "hsl(162 11% 78%)", "hsl(162 7% 93%)"]
+      },
+      "input-border": {
+        "role": "neutral",
+        "displayName": "Input Border",
+        "canonical": "hsl(162 14% 80%)",
+        "tonalRamp": ["hsl(162 9% 15%)", "hsl(162 12% 25%)", "hsl(162 14% 35%)", "hsl(162 14% 45%)", "hsl(162 14% 55%)", "hsl(162 13% 65%)", "hsl(162 11% 78%)", "hsl(162 7% 93%)"]
+      },
+      "navy-rail": {
+        "role": "neutral",
+        "displayName": "Navy Rail",
+        "canonical": "hsl(203 47% 15%)",
+        "tonalRamp": ["hsl(203 31% 15%)", "hsl(203 40% 25%)", "hsl(203 47% 35%)", "hsl(203 47% 45%)", "hsl(203 47% 55%)", "hsl(203 45% 65%)", "hsl(203 37% 78%)", "hsl(203 23% 93%)"]
+      },
+      "navy-active": {
+        "role": "neutral",
+        "displayName": "Navy Active",
+        "canonical": "hsl(201 41% 22%)",
+        "tonalRamp": ["hsl(201 27% 15%)", "hsl(201 35% 25%)", "hsl(201 41% 35%)", "hsl(201 41% 45%)", "hsl(201 41% 55%)", "hsl(201 39% 65%)", "hsl(201 32% 78%)", "hsl(201 20% 93%)"]
+      },
+      "rail-ink": {
+        "role": "neutral",
+        "displayName": "Rail Ink",
+        "canonical": "hsl(187 17% 87%)",
+        "tonalRamp": ["hsl(187 11% 15%)", "hsl(187 14% 25%)", "hsl(187 17% 35%)", "hsl(187 17% 45%)", "hsl(187 17% 55%)", "hsl(187 16% 65%)", "hsl(187 13% 78%)", "hsl(187 8% 93%)"]
+      },
+      "rail-muted": {
+        "role": "neutral",
+        "displayName": "Rail Muted",
+        "canonical": "hsl(192 18% 63%)",
+        "tonalRamp": ["hsl(192 12% 15%)", "hsl(192 15% 25%)", "hsl(192 18% 35%)", "hsl(192 18% 45%)", "hsl(192 18% 55%)", "hsl(192 17% 65%)", "hsl(192 14% 78%)", "hsl(192 9% 93%)"]
+      },
+      "orange-tint": {
+        "role": "secondary",
+        "displayName": "Pale Orange Tint",
+        "canonical": "hsl(27 60% 92%)",
+        "tonalRamp": ["hsl(27 39% 15%)", "hsl(27 51% 25%)", "hsl(27 60% 35%)", "hsl(27 60% 45%)", "hsl(27 60% 55%)", "hsl(27 57% 65%)", "hsl(27 47% 78%)", "hsl(27 29% 93%)"]
+      },
+      "orange-ink": {
+        "role": "secondary",
+        "displayName": "Deep Orange Ink",
+        "canonical": "hsl(19 68% 34%)",
+        "tonalRamp": ["hsl(19 44% 15%)", "hsl(19 58% 25%)", "hsl(19 68% 35%)", "hsl(19 68% 45%)", "hsl(19 68% 55%)", "hsl(19 65% 65%)", "hsl(19 53% 78%)", "hsl(19 33% 93%)"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Archivo Display",
+        "purpose": "Page titles such as Manage edge-lab and Suricata IDS; 1.85rem desktop, 1.65rem mobile."
+      },
+      "title": {
+        "displayName": "Archivo Panel Title",
+        "purpose": "Panel and sub-section headings paired with mono metadata."
+      },
+      "body": {
+        "displayName": "Archivo Body",
+        "purpose": "Descriptions, table data, empty states, and form copy."
+      },
+      "label": {
+        "displayName": "Archivo Label",
+        "purpose": "Buttons, field labels, section labels, and navigation labels in sentence case."
+      },
+      "data": {
+        "displayName": "IBM Plex Mono Data",
+        "purpose": "Timestamps, addresses, counts, chips, and numeric table readings."
+      },
+      "measurement": {
+        "displayName": "IBM Plex Mono Measurement",
+        "purpose": "Headline stat values and compact readings; tabular numerals."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "color-transition",
+        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Hover and focus color changes on buttons, links, and port cells."
+      },
+      {
+        "name": "switch-travel",
+        "value": "140ms ease",
+        "purpose": "Switch track color and thumb translation."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms",
+        "purpose": "Global animation and transition clamp under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary action control for the single next step on a surface, such as Run diagnostics.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4.9 19.1C1 15.2 1 8.8 4.9 4.9M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5M12 12h.01M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5M19.1 4.9C23 8.8 23 15.2 19.1 19.1\"/></svg>Run diagnostics</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 6px 12px; border: 1px solid transparent; border-radius: 4px; background: hsl(211 64% 40%); color: hsl(0 0% 100%); font-family: \"Archivo\", ui-sans-serif, system-ui, sans-serif; font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-primary:hover { background: hsl(211 64% 40% / 0.9); } .ds-btn-primary:active { background: hsl(211 64% 35%); } .ds-btn-primary:focus-visible { outline: 2px solid hsl(211 64% 40% / 0.45); outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 0.5; cursor: not-allowed; } .ds-icon { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary action control for exports and supporting actions, such as CSV download.",
+      "html": "<button class=\"ds-btn-outline\" type=\"button\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><polyline points=\"7 10 12 15 17 10\"/><line x1=\"12\" x2=\"12\" y1=\"15\" y2=\"3\"/></svg>CSV</button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 6px 12px; border: 1px solid hsl(162 14% 80%); border-radius: 4px; background: hsl(0 0% 100%); color: hsl(206 37% 12%); font-family: \"Archivo\", ui-sans-serif, system-ui, sans-serif; font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), border-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-outline:hover { border-color: hsl(196 11% 41% / 0.5); background: hsl(160 14% 91%); } .ds-btn-outline:active { background: hsl(160 14% 86%); } .ds-btn-outline:focus-visible { outline: 2px solid hsl(211 64% 40% / 0.45); outline-offset: 2px; } .ds-btn-outline:disabled { opacity: 0.5; cursor: not-allowed; } .ds-icon { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Standard field for router settings, filters, and configuration forms.",
+      "html": "<label class=\"ds-field\" for=\"ds-hostname\"><span class=\"ds-label\">Router hostname</span><input class=\"ds-input\" id=\"ds-hostname\" type=\"text\" value=\"edge-lab\" /></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; font-family: \"Archivo\", ui-sans-serif, system-ui, sans-serif; } .ds-label { color: hsl(206 37% 12%); font-size: 12px; font-weight: 600; line-height: 1; } .ds-input { box-sizing: border-box; width: 220px; height: 32px; padding: 6px 10px; border: 1px solid hsl(162 14% 80%); border-radius: 4px; background: hsl(0 0% 100%); color: hsl(206 37% 12%); font-family: \"Archivo\", ui-sans-serif, system-ui, sans-serif; font-size: 12px; line-height: 1.45; transition: border-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-input::placeholder { color: hsl(196 11% 41%); } .ds-input:hover { border-color: hsl(196 11% 41% / 0.65); } .ds-input:focus-visible { border-color: hsl(211 64% 40%); outline: 2px solid hsl(211 64% 40% / 0.35); outline-offset: 0; } .ds-input:active { border-color: hsl(211 64% 40%); } .ds-input:disabled { opacity: 0.5; cursor: not-allowed; }"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Attached surface with a 42px header, 1px seam, and no shadow; sections sit directly on the ground.",
+      "html": "<section class=\"ds-panel\"><div class=\"ds-panel-header\"><h3 class=\"ds-panel-title\">Staged changes</h3><span class=\"ds-panel-meta\">0 pending</span></div><div class=\"ds-panel-body\"><p class=\"ds-panel-copy\">No staged changes. Configuration edits remain here until you review and apply them.</p></div></section>",
+      "css": ".ds-panel { overflow: hidden; border: 1px solid hsl(162 14% 85%); border-radius: 8px; background: hsl(0 0% 100%); color: hsl(206 37% 12%); font-family: \"Archivo\", ui-sans-serif, system-ui, sans-serif; } .ds-panel-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 42px; padding: 8px 16px; border-bottom: 1px solid hsl(162 14% 85%); } .ds-panel-title { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.25; letter-spacing: -0.015em; } .ds-panel-meta { color: hsl(196 11% 41%); font-family: \"IBM Plex Mono\", ui-monospace, monospace; font-size: 11px; font-weight: 500; } .ds-panel-body { padding: 16px; } .ds-panel-copy { margin: 0; color: hsl(196 11% 41%); font-size: 13px; line-height: 1.45; }"
+    },
+    {
+      "name": "Pending Chip",
+      "kind": "chip",
+      "refersTo": "chip-pending",
+      "description": "Mono status token for staged changes, degraded severity, and non-fault attention; rendered as a compact button when it opens the pending tray.",
+      "html": "<button class=\"ds-chip ds-chip-pending\" type=\"button\"><span class=\"ds-mark ds-mark-degraded\"></span>2 pending</button>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 6px; border: 1px solid hsl(162 14% 85%); border-radius: 4px; background: hsl(0 0% 100%); color: hsl(196 11% 41%); font-family: \"IBM Plex Mono\", ui-monospace, monospace; font-size: 11px; font-weight: 500; line-height: 1.4; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-chip-pending { border-color: hsl(24 65% 70%); background: hsl(27 60% 92%); color: hsl(19 68% 34%); } .ds-chip:hover { background: hsl(27 60% 88%); } .ds-chip:active { background: hsl(27 60% 84%); } .ds-chip:focus-visible { outline: 2px solid hsl(211 64% 40% / 0.45); outline-offset: 2px; } .ds-mark { display: inline-block; width: 8px; height: 8px; flex: none; } .ds-mark-degraded { border-radius: 1px; background: hsl(38 76% 40%); transform: rotate(45deg); }"
+    },
+    {
+      "name": "Shape-Coded Status Badge",
+      "kind": "custom",
+      "description": "The four-state vocabulary that keeps status legible without relying on colour alone.",
+      "html": "<div class=\"ds-states\"><span class=\"ds-state ds-state-live\"><span class=\"ds-mark ds-mark-live\"></span>Live</span><span class=\"ds-state ds-state-degraded\"><span class=\"ds-mark ds-mark-degraded\"></span>Degraded</span><span class=\"ds-state ds-state-down\"><span class=\"ds-mark ds-mark-down\"></span>Down</span><span class=\"ds-state ds-state-off\"><span class=\"ds-mark ds-mark-off\"></span>No reading</span></div>",
+      "css": ".ds-states { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; font-family: \"Archivo\", ui-sans-serif, system-ui, sans-serif; } .ds-state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; line-height: 1.45; } .ds-state-live { color: hsl(154 46% 34%); } .ds-state-degraded { color: hsl(38 76% 31%); } .ds-state-down { color: hsl(4 59% 48%); } .ds-state-off { color: hsl(193 13% 41%); } .ds-mark { display: inline-block; width: 8px; height: 8px; flex: none; vertical-align: middle; } .ds-mark-live { border-radius: 1px; background: hsl(154 46% 34%); } .ds-mark-degraded { border-radius: 1px; background: hsl(38 76% 40%); transform: rotate(45deg); } .ds-mark-down { position: relative; border-radius: 1px; background: hsl(4 59% 48%); } .ds-mark-down::after { content: \"\"; position: absolute; left: 1px; right: 1px; top: 3px; height: 1.6px; background: hsl(0 0% 100%); transform: rotate(-45deg); } .ds-mark-off { border: 1.5px solid hsl(191 10% 60%); border-radius: 1px; background: transparent; }"
+    },
+    {
+      "name": "Management Port Bank",
+      "kind": "custom",
+      "description": "Signature patch-panel navigation: attached cells with 1px seams, shape-coded states, and live context.",
+      "html": "<section class=\"ds-bank\"><div class=\"ds-bank-header\"><span class=\"ds-bank-group\"><span class=\"ds-bank-key\"></span>Overview and network</span><span class=\"ds-bank-count\">8 ports</span></div><div class=\"ds-bank-grid\"><a class=\"ds-port\" href=\"#\"><span class=\"ds-port-title\"><span class=\"ds-mark ds-mark-live\"></span>Devices<svg class=\"ds-chevron\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></span><span class=\"ds-port-note\">42 seen</span></a><a class=\"ds-port\" href=\"#\"><span class=\"ds-port-title\"><span class=\"ds-mark ds-mark-degraded\"></span>Interfaces<svg class=\"ds-chevron\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></span><span class=\"ds-port-note\">2 up, 1 down</span></a><a class=\"ds-port\" href=\"#\"><span class=\"ds-port-title\"><span class=\"ds-mark ds-mark-off\"></span>Routing<svg class=\"ds-chevron\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></span><span class=\"ds-port-note\">Route table</span></a><a class=\"ds-port\" href=\"#\"><span class=\"ds-port-title\"><span class=\"ds-mark ds-mark-live\"></span>Firewall<svg class=\"ds-chevron\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></span><span class=\"ds-port-note\">6 chains</span></a></div></section>",
+      "css": ".ds-bank { width: 100%; max-width: 520px; overflow: hidden; border: 1px solid hsl(162 14% 85%); border-radius: 8px; background: hsl(0 0% 100%); font-family: \"Archivo\", ui-sans-serif, system-ui, sans-serif; color: hsl(206 37% 12%); } .ds-bank-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-bottom: 1px solid hsl(162 14% 85%); background: hsl(160 14% 91%); } .ds-bank-group { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; } .ds-bank-key { width: 6px; height: 6px; flex: none; border-radius: 1px; background: hsl(211 64% 40%); } .ds-bank-count { color: hsl(196 11% 41%); font-family: \"IBM Plex Mono\", ui-monospace, monospace; font-size: 11px; font-weight: 500; } .ds-bank-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: hsl(162 14% 85%); } .ds-port { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; min-height: 74px; padding: 10px 12px; background: hsl(0 0% 100%); color: hsl(206 37% 12%); text-decoration: none; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-port:hover { background: hsl(160 14% 91%); } .ds-port:active { background: hsl(160 14% 86%); } .ds-port:focus-visible { outline: 2px solid hsl(211 64% 40%); outline-offset: -2px; } .ds-port-title { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; line-height: 1.2; } .ds-chevron { width: 12px; height: 12px; margin-left: auto; fill: none; stroke: hsl(196 11% 41%); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-port:hover .ds-chevron { transform: translateX(2px); } .ds-port-note { color: hsl(196 11% 41%); font-family: \"IBM Plex Mono\", ui-monospace, monospace; font-size: 10.5px; font-weight: 500; line-height: 1.3; } .ds-mark { display: inline-block; width: 8px; height: 8px; flex: none; vertical-align: middle; } .ds-mark-live { border-radius: 1px; background: hsl(154 46% 34%); } .ds-mark-degraded { border-radius: 1px; background: hsl(38 76% 40%); transform: rotate(45deg); } .ds-mark-off { border: 1.5px solid hsl(191 10% 60%); border-radius: 1px; background: transparent; }"
+    },
+    {
+      "name": "Navigation Rail",
+      "kind": "nav",
+      "description": "The 232px navy rail with group counts, leading port squares, and full-row active tinting.",
+      "html": "<nav class=\"ds-rail\" aria-label=\"Main navigation\"><div class=\"ds-rail-brand\"><svg class=\"ds-rail-logo\" viewBox=\"0 0 26 26\" aria-hidden=\"true\"><rect x=\"3\" y=\"8\" width=\"20\" height=\"11\" rx=\"2\" fill=\"none\" stroke=\"#90ABB2\" stroke-width=\"1.5\"/><path d=\"M7 12v3M10.5 12v3M14 12v3M17.5 12v3\" fill=\"none\" stroke=\"#C85A22\" stroke-width=\"1.7\" stroke-linecap=\"round\"/><path d=\"M8 5l5 5 5-5\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><div><div class=\"ds-rail-title\">VyOS GUI</div><div class=\"ds-rail-sub\">Single-router console</div></div></div><div class=\"ds-rail-group\">Overview<span>3</span></div><a class=\"ds-rail-link ds-rail-is-active\" href=\"#\"><span class=\"ds-rail-port\"></span><svg class=\"ds-rail-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\"/></svg>Dashboard</a><a class=\"ds-rail-link\" href=\"#\"><span class=\"ds-rail-port\"></span><svg class=\"ds-rail-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect width=\"20\" height=\"8\" x=\"2\" y=\"2\" rx=\"2\"/><rect width=\"20\" height=\"8\" x=\"2\" y=\"14\" rx=\"2\"/><line x1=\"6\" x2=\"6.01\" y1=\"6\" y2=\"6\"/><line x1=\"6\" x2=\"6.01\" y1=\"18\" y2=\"18\"/></svg>Devices</a><a class=\"ds-rail-link\" href=\"#\"><span class=\"ds-rail-port\"></span><svg class=\"ds-rail-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M22 12h-4l-3 9L9 3l-3 9H2\"/></svg>Connections</a></nav>",
+      "css": ".ds-rail { width: 232px; padding: 8px; border-right: 1px solid hsl(198 36% 24%); background: hsl(203 47% 15%); color: hsl(187 17% 87%); font-family: \"Archivo\", ui-sans-serif, system-ui, sans-serif; } .ds-rail-brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 12px; } .ds-rail-logo { width: 26px; height: 26px; flex: none; } .ds-rail-title { color: hsl(0 0% 100%); font-size: 14.5px; font-weight: 700; line-height: 1.15; } .ds-rail-sub { margin-top: 2px; color: hsl(192 18% 63%); font-family: \"IBM Plex Mono\", ui-monospace, monospace; font-size: 9.5px; font-weight: 500; } .ds-rail-group { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px; color: hsl(192 18% 63%); font-size: 11px; font-weight: 600; } .ds-rail-group span { color: hsl(194 20% 48%); font-family: \"IBM Plex Mono\", ui-monospace, monospace; font-size: 9.5px; font-weight: 500; } .ds-rail-link { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 4px; color: hsl(187 17% 87% / 0.8); font-size: 11.5px; line-height: 1.25; text-decoration: none; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-rail-link + .ds-rail-link { margin-top: 2px; } .ds-rail-link:hover { background: hsl(203 42% 19%); color: hsl(0 0% 100%); } .ds-rail-link:active { background: hsl(201 41% 18%); } .ds-rail-link:focus-visible { outline: 2px solid hsl(208 70% 70%); outline-offset: 2px; } .ds-rail-is-active { background: hsl(201 41% 22%); color: hsl(0 0% 100%); font-weight: 600; } .ds-rail-port { width: 6px; height: 6px; flex: none; border: 1px solid hsl(194 20% 48%); border-radius: 1px; } .ds-rail-is-active .ds-rail-port { border-color: hsl(20 71% 46%); background: hsl(20 71% 46%); } .ds-rail-icon { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; opacity: 0.8; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Patch-Schedule Launchpad",
+    "overview": "A network closet's patch schedule turned into a working management launchpad. The dashboard stops treating the router as a pile of equal KPI cards and instead lays every management area out as an attached port bank: a single sweep shows what the router is, what is up, what is down, and where to go next. The daily health check sits beneath that launchpad rather than replacing it.\n\nThe world is built from material that already belongs in a rack: cool-white label stock, a deep navy rail, pair-colour blue and orange data inks, 1px panel seams, and enamel-like shape-coded state marks. Archivo carries the operational voice; IBM Plex Mono carries measurements, addresses, timestamps, and counts. Controls stay familiar and quiet, and depth comes from seams and tonal steps rather than shadows, glass, or decorative gradients.\n\nAt every size the system prefers attached, legible information over ornament: port banks stack into two columns on narrow screens, tables scroll inside their panels instead of pushing the page sideways, and dark mode remaps the same semantic roles onto a deep slate ground. Redesigns of other pages inherit this world rather than introducing a parallel one.",
+    "keyCharacteristics": [
+      "Management areas as attached port banks with 1px seams and live context, not floating cards",
+      "Cool-white ground with a deep navy navigation rail and pair-colour data inks",
+      "Shape-coded states: solid square live, diamond degraded, slashed square down, hollow square off",
+      "Archivo for interface copy; IBM Plex Mono for measurements, identifiers, and timestamps",
+      "Flat elevation from borders and tonal steps; no shadows, gradients, or glass"
+    ],
+    "rules": [
+      {
+        "name": "The Pair-Colour Rule",
+        "body": "Blue carries primary action and download; orange carries upload and pending. Never use either for healthy or down state status.",
+        "section": "colors"
+      },
+      {
+        "name": "The Shape-Before-Shade Rule",
+        "body": "Every state mark pairs colour with form—solid square live, diamond degraded, slashed square down, hollow square off—so state survives grayscale and colour-vision differences.",
+        "section": "colors"
+      },
+      {
+        "name": "The Instrument-Not-Costume Rule",
+        "body": "IBM Plex Mono is reserved for measurements, identifiers, timestamps, counts, and code; prose, labels, and headings stay in Archivo.",
+        "section": "typography"
+      },
+      {
+        "name": "The Plain-Label Rule",
+        "body": "Labels remain sentence case with zero added tracking; hierarchy comes from weight and size, never uppercase eyebrows.",
+        "section": "typography"
+      },
+      {
+        "name": "The Seam-Not-Shadow Rule",
+        "body": "Elevation is declared with a 1px border and tonal step, never a soft shadow or glass blur; the continuous seam between attached cells stays 1px.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** use Archivo for all interface copy and reserve IBM Plex Mono for measurements, identifiers, timestamps, and counts.",
+      "**Do** pair every status colour with its shape—solid square live, diamond degraded, slashed square down, hollow square off.",
+      "**Do** separate sections with 1px `panel-border` seams and tonal steps, keeping controls at 4px radius and panels at 8px.",
+      "**Do** keep the management port banks first on the dashboard and the daily health check below; preserve 375/768/1440 layouts and light/dark parity.",
+      "**Do** keep router safety language, review states, snapshots, and rollback boundaries explicit and conventional.",
+      "**Do** use leading 6px rail ports and full-row tints for navigation state, with 32px controls and 40px touch minimums on mobile."
+    ],
+    "donts": [
+      "**Don't** use gradients, glass or blur, soft shadows, or hard offset shadows; depth comes from 1px borders and tonal layering only.",
+      "**Don't** add one-sided accent stripes to cards, rounded panels, or table rows; use a full tint or a leading state mark.",
+      "**Don't** turn the app into a SaaS KPI-card grid or an extra-minimal status page; data belongs in attached port banks, tables, and seams.",
+      "**Don't** set labels in tracked uppercase, add eyebrow kickers above headings, or use glyphs or emoji as icons or state marks.",
+      "**Don't** use pair blue or pair orange for live/down status, and don't use semantic state colours as decoration.",
+      "**Don't** add entrance animations, glowing halos, or decorative chart gradients; transitions answer user actions only and respect `prefers-reduced-motion`."
+    ]
+  }
+}

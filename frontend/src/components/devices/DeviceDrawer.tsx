@@ -23,6 +23,7 @@ import {
   when,
   Profile,
 } from "../../lib/devices";
+import { cn } from "../../lib/utils";
 
 const icons = {
   computer: Monitor,
@@ -32,14 +33,29 @@ const icons = {
   camera: Camera,
   other: Box,
 };
-export function DeviceIcon({ icon }: { icon?: string }) {
+
+export function DeviceIcon({
+  icon,
+  inverted = false,
+}: {
+  icon?: string;
+  inverted?: boolean;
+}) {
   const Icon = icons[icon as keyof typeof icons] ?? Monitor;
   return (
-    <span className="p-2 bg-primary/10 text-primary rounded-lg inline-flex">
-      <Icon size={18} />
+    <span
+      className={cn(
+        "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded border",
+        inverted
+          ? "border-rail-border bg-rail-active text-white"
+          : "border-border bg-secondary text-foreground",
+      )}
+    >
+      <Icon size={17} aria-hidden />
     </span>
   );
 }
+
 function Reservation({ d, close }: { d: Item; close: () => void }) {
   const stage = useCreateStaticMapping();
   const leases = d.entries.filter(
@@ -59,7 +75,7 @@ function Reservation({ d, close }: { d: Item; close: () => void }) {
   if (!lease) return null;
   return (
     <form
-      className="rounded-lg border p-3 space-y-3"
+      className="space-y-3 border border-border bg-muted/40 p-3"
       onSubmit={(e) => {
         e.preventDefault();
         stage.mutate(
@@ -68,21 +84,29 @@ function Reservation({ d, close }: { d: Item; close: () => void }) {
         );
       }}
     >
-      <h3 className="font-semibold">Reserve a lease</h3>
-      <select
-        aria-label="Lease to reserve"
-        className="border p-2 bg-card rounded w-full"
-        value={selected}
-        onChange={(e) => select(Number(e.target.value))}
-      >
-        {leases.map((l, i) => (
-          <option key={i} value={i}>
-            {l.ip} · {l.pool}
-          </option>
-        ))}
-      </select>
-      <label className="block">
-        Mapping name
+      <div>
+        <h4 className="section-label">Reserve a lease</h4>
+        <p className="mt-1 text-[0.6875rem] text-muted-foreground">
+          Create a static mapping for this device.
+        </p>
+      </div>
+      <label className="block space-y-1 text-[0.6875rem] font-semibold text-muted-foreground">
+        <span>Lease to reserve</span>
+        <select
+          aria-label="Lease to reserve"
+          className="w-full"
+          value={selected}
+          onChange={(e) => select(Number(e.target.value))}
+        >
+          {leases.map((l, i) => (
+            <option key={i} value={i}>
+              {l.ip} · {l.pool}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="block space-y-1 text-[0.6875rem] font-semibold text-muted-foreground">
+        <span>Mapping name</span>
         <Input
           required
           pattern={"[A-Za-z0-9_][A-Za-z0-9_.\\-]{0,62}"}
@@ -90,11 +114,11 @@ function Reservation({ d, close }: { d: Item; close: () => void }) {
           onChange={(e) => setName(e.target.value)}
         />
       </label>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-[0.6875rem] text-muted-foreground">
         Review the pending changes before applying this reservation to {d.mac}.
       </p>
       {stage.isError && (
-        <p role="alert" className="text-warning">
+        <p role="alert" className="text-xs text-warning">
           {message(stage.error)}
         </p>
       )}
@@ -102,41 +126,53 @@ function Reservation({ d, close }: { d: Item; close: () => void }) {
     </form>
   );
 }
+
 function Traffic({ history, enabled }: { history: History; enabled: boolean }) {
   const days = dailyCoverage(history.samples);
   const peak = Math.max(1, ...days.map(([, day]) => day.peak));
   return (
-    <div className="space-y-2">
-      <h3 className="font-semibold">Traffic history · 7 days</h3>
-      {!enabled && <p>Flow sampling disabled</p>}
+    <section className="space-y-3 border-t border-border pt-4">
+      <div>
+        <h3 className="section-label">Traffic history · 7 days</h3>
+        {!enabled && (
+          <p className="mt-1 text-xs text-muted-foreground">
+            Flow sampling disabled
+          </p>
+        )}
+      </div>
       <p className="text-xs text-muted-foreground">
         Daily usage unavailable. Outbound flow snapshots can overlap and omit
         traffic.
       </p>
       {!!days.length && (
-        <>
-          <p className="text-xs">Day (UTC) · Samples · Largest snapshot</p>
+        <div className="space-y-2">
+          <p className="font-mono text-[0.625rem] text-muted-foreground">
+            Day (UTC) · Samples · Largest snapshot
+          </p>
           {days.map(([date, day]) => (
-            <div key={date}>
-              <div className="flex justify-between text-xs font-mono">
+            <div key={date} className="space-y-1">
+              <div className="flex justify-between gap-2 font-mono text-[0.6875rem]">
                 <span>{date}</span>
-                <span>{day.count}</span>
+                <span className="text-muted-foreground">{day.count}</span>
                 <span>{day.peak.toLocaleString()} B</span>
               </div>
-              <div className="bg-muted rounded my-1">
+              <div className="h-1.5 bg-muted">
                 <div
-                  className="h-1.5 rounded bg-primary"
+                  className="h-1.5 bg-primary"
                   style={{ width: (100 * day.peak) / peak + "%" }}
                 />
               </div>
             </div>
           ))}
-        </>
+        </div>
       )}
-      {!days.length && enabled && <p>No matching flow samples</p>}
-    </div>
+      {!days.length && enabled && (
+        <p className="text-xs text-muted-foreground">No matching flow samples</p>
+      )}
+    </section>
   );
 }
+
 export default function DeviceDrawer({
   d,
   flow,
@@ -165,6 +201,7 @@ export default function DeviceDrawer({
     refetchInterval: 60000,
     retry: false,
   });
+
   return (
     <Dialog.Root
       open
@@ -173,121 +210,199 @@ export default function DeviceDrawer({
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 bg-black/40 z-50" />
-        <Dialog.Content className="fixed inset-y-0 right-0 z-50 bg-card w-full max-w-lg p-5 overflow-y-auto border-l shadow-xl text-sm space-y-5 break-words">
-          <div className="flex gap-3 items-center">
-            <DeviceIcon icon={profile.icon} />
-            <div className="flex-1 min-w-0">
-              <Dialog.Title className="font-display font-semibold text-lg">
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-[hsl(var(--overlay)/0.68)]" />
+        <Dialog.Content className="fixed inset-y-0 right-0 z-50 flex w-full max-w-lg flex-col overflow-hidden border-l border-border bg-card text-[0.8125rem]">
+          <div className="flex shrink-0 items-center gap-3 border-b border-rail-border bg-rail p-4 text-rail-foreground">
+            <DeviceIcon icon={profile.icon} inverted />
+            <div className="min-w-0 flex-1">
+              <Dialog.Title className="truncate text-base font-semibold text-white">
                 {nameOf(d)}
               </Dialog.Title>
-              <Dialog.Description className="text-xs text-muted-foreground">
+              <Dialog.Description className="mt-0.5 truncate font-mono text-[0.6875rem] text-rail-muted">
                 {d.mac} · {d.vendor || "Unknown vendor"}
               </Dialog.Description>
             </div>
-            <Dialog.Close aria-label="Close device" className="p-2">
-              <X size={18} />
+            <Dialog.Close
+              aria-label="Close device"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded text-rail-muted transition-colors hover:bg-rail-hover hover:text-white"
+            >
+              <X size={18} aria-hidden />
             </Dialog.Close>
           </div>
-          <form
-            className="space-y-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              save.mutate();
-            }}
-            onChange={() => save.reset()}
-          >
-            <div className="grid grid-cols-2 gap-2">
-              <label>
-                Alias
-                <Input
-                  value={profile.alias}
-                  maxLength={64}
-                  onChange={(e) => edit({ ...profile, alias: e.target.value })}
-                />
-              </label>
-              <label>
-                Group
-                <Input
-                  value={profile.group}
-                  maxLength={48}
-                  onChange={(e) => edit({ ...profile, group: e.target.value })}
-                />
-              </label>
-            </div>
-            <div className="flex gap-2 flex-wrap">
-              {Object.keys(icons).map((icon) => (
-                <button
-                  key={icon}
-                  type="button"
-                  aria-label={icon + " icon"}
-                  aria-pressed={profile.icon === icon}
-                  className="border rounded-lg aria-pressed:border-primary"
-                  onClick={() => {
-                    save.reset();
-                    edit({ ...profile, icon });
-                  }}
-                >
-                  <DeviceIcon icon={icon} />
-                </button>
-              ))}
-            </div>
-            <Button disabled={save.isPending}>Save profile</Button>{" "}
-            {save.isSuccess && (
-              <span role="status" className="text-success">
-                Profile saved
-              </span>
-            )}
-            {save.isError && <span role="alert">Could not save profile</span>}
-          </form>
-          <section className="border-t pt-4 space-y-2">
-            <h3 className="font-semibold">Network observations</h3>
-            <p>First observed · {when(d.first_seen)}</p>
-            <p>Last observed · {when(d.last_seen)}</p>
-            {d.addresses?.map((a) => (
-              <p key={a.ip + a.interface} className="font-mono text-xs">
-                {a.ip} · {a.interface} · VLAN {a.vlan ?? "unknown"}
-              </p>
-            ))}
-          </section>
-          <section className="border-t pt-4 space-y-2">
-            <h3 className="font-semibold">DHCP addresses</h3>
-            {!d.entries.length && <p>No current DHCP records</p>}
-            {d.entries.map((e, i) => (
-              <div key={i}>
-                <div>
-                  {e.ip || "—"} · {e.pool} ·{" "}
-                  {e.kind === "active" ? "Active lease" : "Reserved"}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {e.name} {e.expiry && " · Expires " + e.expiry}
+
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 sm:p-5">
+            <section className="space-y-3">
+              <div>
+                <h3 className="section-label">Device identity</h3>
+                <p className="mt-1 text-[0.6875rem] text-muted-foreground">
+                  Labels are stored in this browser’s device inventory.
                 </p>
               </div>
-            ))}
-            {canStage && <Reservation d={d} close={close} />}
-          </section>
-          {history.data ? (
-            <>
-              <Traffic history={history.data} enabled={flow} />
-              <section className="border-t pt-4 space-y-2">
-                <h3 className="font-semibold">Observation changes · 7 days</h3>
-                {!history.data.events.length && <p>No changes recorded</p>}
-                {history.data.events.map((e) => (
-                  <div className="text-xs" key={e.ts}>
-                    <span className="text-muted-foreground">{when(e.ts)}</span>{" "}
-                    ·{" "}
-                    {e.addresses
-                      .map((a) => a.ip + " on " + a.interface)
-                      .join(", ") || "No longer observed"}
+              <form
+                className="space-y-3"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  save.mutate();
+                }}
+                onChange={() => save.reset()}
+              >
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <label className="block min-w-0 space-y-1 text-[0.6875rem] font-semibold text-muted-foreground">
+                    <span>Alias</span>
+                    <Input
+                      value={profile.alias}
+                      maxLength={64}
+                      onChange={(e) =>
+                        edit({ ...profile, alias: e.target.value })
+                      }
+                    />
+                  </label>
+                  <label className="block min-w-0 space-y-1 text-[0.6875rem] font-semibold text-muted-foreground">
+                    <span>Group</span>
+                    <Input
+                      value={profile.group}
+                      maxLength={48}
+                      onChange={(e) =>
+                        edit({ ...profile, group: e.target.value })
+                      }
+                    />
+                  </label>
+                </div>
+                <div>
+                  <span className="mb-1.5 block text-[0.6875rem] font-semibold text-muted-foreground">
+                    Device icon
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {Object.keys(icons).map((icon) => (
+                      <button
+                        key={icon}
+                        type="button"
+                        aria-label={icon + " icon"}
+                        aria-pressed={profile.icon === icon}
+                        className="rounded border border-border p-0.5 transition-colors hover:border-muted-foreground/60 aria-pressed:border-primary aria-pressed:bg-secondary"
+                        onClick={() => {
+                          save.reset();
+                          edit({ ...profile, icon });
+                        }}
+                      >
+                        <DeviceIcon icon={icon} />
+                      </button>
+                    ))}
                   </div>
-                ))}
-              </section>
-            </>
-          ) : history.isError ? (
-            "History unavailable"
-          ) : (
-            "Loading history…"
-          )}
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button disabled={save.isPending}>Save profile</Button>
+                  {save.isSuccess && (
+                    <span role="status" className="text-xs text-success">
+                      Profile saved
+                    </span>
+                  )}
+                  {save.isError && (
+                    <span role="alert" className="text-xs text-destructive">
+                      Could not save profile
+                    </span>
+                  )}
+                </div>
+              </form>
+            </section>
+
+            <section className="space-y-2 border-t border-border pt-4">
+              <h3 className="section-label">Network observations</h3>
+              <dl className="space-y-1 text-xs">
+                <div className="flex flex-wrap justify-between gap-x-4 border-b border-border/70 pb-1">
+                  <dt className="text-muted-foreground">First observed</dt>
+                  <dd className="font-mono text-[0.6875rem]">
+                    {when(d.first_seen)}
+                  </dd>
+                </div>
+                <div className="flex flex-wrap justify-between gap-x-4 border-b border-border/70 pb-1">
+                  <dt className="text-muted-foreground">Last observed</dt>
+                  <dd className="font-mono text-[0.6875rem]">
+                    {when(d.last_seen)}
+                  </dd>
+                </div>
+              </dl>
+              {d.addresses?.map((a) => (
+                <p
+                  key={a.ip + a.interface}
+                  className="break-all font-mono text-[0.6875rem]"
+                >
+                  {a.ip} · {a.interface} · VLAN {a.vlan ?? "unknown"}
+                </p>
+              ))}
+            </section>
+
+            <section className="space-y-3 border-t border-border pt-4">
+              <h3 className="section-label">DHCP addresses</h3>
+              {!d.entries.length && (
+                <p className="text-xs text-muted-foreground">
+                  No current DHCP records
+                </p>
+              )}
+              {d.entries.map((e, i) => (
+                <div
+                  key={i}
+                  className="border-l-0 border-b border-border/70 pb-2 last:border-b-0 last:pb-0"
+                >
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="state-label">
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "state-mark",
+                          e.kind === "active" ? "state-live" : "state-off",
+                        )}
+                      />
+                      {e.kind === "active" ? "Active lease" : "Reserved"}
+                    </span>
+                    <span className="font-mono">{e.ip || "—"}</span>
+                    <span className="text-muted-foreground">· {e.pool}</span>
+                  </div>
+                  <p className="mt-1 break-words text-[0.6875rem] text-muted-foreground">
+                    {e.name}
+                    {e.expiry && " · Expires " + e.expiry}
+                  </p>
+                </div>
+              ))}
+              {canStage && <Reservation d={d} close={close} />}
+            </section>
+
+            {history.data ? (
+              <>
+                <Traffic history={history.data} enabled={flow} />
+                <section className="space-y-2 border-t border-border pt-4">
+                  <h3 className="section-label">Observation changes · 7 days</h3>
+                  {!history.data.events.length && (
+                    <p className="text-xs text-muted-foreground">
+                      No changes recorded
+                    </p>
+                  )}
+                  {history.data.events.map((e) => (
+                    <div
+                      className="break-words border-b border-border/70 pb-1.5 text-[0.6875rem] last:border-b-0"
+                      key={e.ts}
+                    >
+                      <span className="font-mono text-muted-foreground">
+                        {when(e.ts)}
+                      </span>{" "}
+                      ·{" "}
+                      {e.addresses
+                        .map((a) => a.ip + " on " + a.interface)
+                        .join(", ") || "No longer observed"}
+                    </div>
+                  ))}
+                </section>
+              </>
+            ) : history.isError ? (
+              <p className="border-t border-border pt-4 text-xs text-warning">
+                History unavailable
+              </p>
+            ) : (
+              <p className="border-t border-border pt-4 text-xs text-muted-foreground">
+                Loading history…
+              </p>
+            )}
+          </div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

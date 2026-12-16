@@ -1,85 +1,115 @@
 import { useInterfaces } from "../hooks/useVyos";
 import StatusBadge from "../components/shared/StatusBadge";
+import PageHeader from "../components/shared/PageHeader";
+import { Button } from "../components/ui/button";
 import { Link } from "react-router-dom";
-import { Card, CardContent } from "../components/ui/card";
 import { Loader2 } from "lucide-react";
+
+interface InterfaceRow {
+  name: string;
+  type: string;
+  addresses: string[];
+  state: string;
+  mac: string;
+  mtu: number | null;
+}
 
 export default function Interfaces() {
   const { data: interfaces, isLoading, isError } = useInterfaces();
+  const rows = (interfaces ?? []) as InterfaceRow[];
 
   return (
-    <div className="space-y-4">
-      <h1 className="font-display text-xl font-semibold tracking-tight">Interfaces</h1>
+    <div className="page-shell">
+      <PageHeader
+        title="Interfaces"
+        description="Ethernet, tunnel and loopback interfaces configured on this router."
+        actions={
+          !isLoading && !isError ? (
+            <span className="chip">{rows.length} interfaces</span>
+          ) : undefined
+        }
+      />
+
       {isLoading && (
-        <div className="flex items-center gap-2 text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading…
         </div>
       )}
-      {isError && <p className="text-destructive">Failed to load interfaces.</p>}
+      {isError && (
+        <p role="alert" className="notice notice-fault">
+          Failed to load interfaces.
+        </p>
+      )}
+
       {!isLoading && !isError && (
-        <Card>
-          <CardContent className="p-0">
-            <table className="w-full text-sm">
+        <section className="panel">
+          <div className="panel-header">
+            <h2 className="panel-title">Interface inventory</h2>
+            <span className="panel-meta">State · addressing · link identity</span>
+          </div>
+          <div className="table-scroll">
+            <table className="data-table">
               <thead>
-                <tr className="border-b text-left text-xs font-medium text-muted-foreground">
-                  <th className="px-4 py-3">Name</th>
-                  <th className="px-4 py-3">Type</th>
-                  <th className="px-4 py-3">IP Addresses</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">MAC</th>
-                  <th className="px-4 py-3">MTU</th>
-                  <th className="px-4 py-3"></th>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">IP addresses</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">MAC</th>
+                  <th scope="col">MTU</th>
+                  <th scope="col">
+                    <span className="sr-only">Actions</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                {(interfaces ?? []).map((iface: {
-                  name: string;
-                  type: string;
-                  addresses: string[];
-                  state: string;
-                  mac: string;
-                  mtu: number | null;
-                }) => (
-                  <tr key={iface.name} className="border-b last:border-0 hover:bg-muted/40">
-                    <td className="px-4 py-3 font-mono font-medium">{iface.name}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{iface.type}</td>
-                    <td className="px-4 py-3">
+                {rows.map((iface) => (
+                  <tr key={iface.name}>
+                    <td className="font-mono font-semibold">{iface.name}</td>
+                    <td className="text-muted-foreground">{iface.type || "—"}</td>
+                    <td>
                       {iface.addresses.length ? (
-                        iface.addresses.map((a: string) => (
-                          <span key={a} className="mr-2 font-mono text-xs">
-                            {a}
-                          </span>
-                        ))
+                        <div className="flex flex-wrap gap-1.5">
+                          {iface.addresses.map((address) => (
+                            <span
+                              key={address}
+                              className="font-mono text-[0.6875rem]"
+                            >
+                              {address}
+                            </span>
+                          ))}
+                        </div>
                       ) : (
                         <span className="text-muted-foreground">—</span>
                       )}
                     </td>
-                    <td className="px-4 py-3">
+                    <td>
                       <StatusBadge status={iface.state} />
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{iface.mac || "—"}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{iface.mtu ?? "—"}</td>
-                    <td className="px-4 py-3">
-                      <Link
-                        to={`/interfaces/${iface.name}`}
-                        className="text-primary hover:underline text-xs"
-                      >
-                        Edit
-                      </Link>
+                    <td className="font-mono text-[0.6875rem] text-muted-foreground">
+                      {iface.mac || "—"}
+                    </td>
+                    <td className="font-mono text-muted-foreground">
+                      {iface.mtu ?? "—"}
+                    </td>
+                    <td className="text-right">
+                      <Button asChild variant="ghost" size="sm">
+                        <Link to={`/interfaces/${iface.name}`}>Edit</Link>
+                      </Button>
                     </td>
                   </tr>
                 ))}
-                {!interfaces?.length && (
+                {!rows.length && (
                   <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">
+                    <td colSpan={7} className="empty-state">
                       No interfaces found
                     </td>
                   </tr>
                 )}
               </tbody>
             </table>
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       )}
     </div>
   );

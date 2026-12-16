@@ -1,9 +1,9 @@
 import { useState } from "react";
 import api from "../api/client";
 import { useARPTable } from "../hooks/useVyos";
-import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
+import PageHeader from "../components/shared/PageHeader";
 import { Loader2, Search, GitBranch, Table } from "lucide-react";
 
 interface DiagResult {
@@ -39,36 +39,46 @@ function ToolCard({
   const [host, setHost] = useState("");
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Icon className="h-4 w-4" />
+    <section className="panel">
+      <div className="panel-header">
+        <h2 className="panel-title flex items-center gap-2">
+          <Icon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
           {title}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <div className="flex gap-2">
+        </h2>
+        <span className="panel-meta">Read-only probe</span>
+      </div>
+      <div className="panel-body">
+        <div className="flex flex-col gap-2 sm:flex-row">
           <Input
             placeholder={placeholder ?? "hostname or IP"}
+            aria-label={`${title} target`}
             value={host}
             onChange={(e) => setHost(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && host && onRun(host)}
+            className="font-mono"
           />
           <Button onClick={() => onRun(host)} disabled={!host || loading}>
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : buttonLabel}
+            {loading ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+            ) : (
+              buttonLabel
+            )}
           </Button>
         </div>
         {result && (
           <pre
-            className={`max-h-64 overflow-auto rounded border p-3 text-xs font-mono ${
-              result.success ? "bg-muted" : "bg-destructive/10 text-destructive"
-            }`}
+            className={
+              "max-h-64 overflow-auto border p-3 font-mono text-[0.6875rem] leading-relaxed " +
+              (result.success
+                ? "border-rail-border bg-rail text-rail-foreground"
+                : "border-destructive/35 bg-destructive/5 text-destructive")
+            }
           >
             {result.output || "(no output)"}
           </pre>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 
@@ -87,7 +97,11 @@ export default function Diagnostics() {
       setPingResult(data);
     } catch (e: unknown) {
       const err = e as { response?: { data?: { detail?: string } } };
-      setPingResult({ host, output: err?.response?.data?.detail ?? String(e), success: false });
+      setPingResult({
+        host,
+        output: err?.response?.data?.detail ?? String(e),
+        success: false,
+      });
     } finally {
       setPingLoading(false);
     }
@@ -100,17 +114,24 @@ export default function Diagnostics() {
       setTraceResult(data);
     } catch (e: unknown) {
       const err = e as { response?: { data?: { detail?: string } } };
-      setTraceResult({ host, output: err?.response?.data?.detail ?? String(e), success: false });
+      setTraceResult({
+        host,
+        output: err?.response?.data?.detail ?? String(e),
+        success: false,
+      });
     } finally {
       setTraceLoading(false);
     }
   }
 
   return (
-    <div className="space-y-6">
-      <h1 className="font-display text-xl font-semibold tracking-tight">Diagnostics</h1>
+    <div className="page-shell">
+      <PageHeader
+        title="Diagnostics"
+        description="Run read-only reachability probes and review the router’s ARP neighbours."
+      />
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <ToolCard
           title="Ping"
           icon={Search}
@@ -131,46 +152,58 @@ export default function Diagnostics() {
         />
       </div>
 
-      {/* ARP Table */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Table className="h-4 w-4" />
-            ARP Table
-          </CardTitle>
-          <Button variant="outline" size="sm" onClick={() => refetchARP()} disabled={arpLoading}>
-            {arpLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Refresh"}
+      <section className="panel">
+        <div className="panel-header flex-wrap gap-x-4 gap-y-2">
+          <h2 className="panel-title flex items-center gap-2">
+            <Table className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+            ARP table
+          </h2>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => refetchARP()}
+            disabled={arpLoading}
+          >
+            {arpLoading ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+            ) : (
+              "Refresh"
+            )}
           </Button>
-        </CardHeader>
-        <CardContent>
-          {arpLoading ? (
-            <p className="text-sm text-muted-foreground">Loading…</p>
-          ) : !arpTable?.length ? (
-            <p className="text-sm text-muted-foreground">No ARP entries.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b text-left text-muted-foreground">
-                    <th className="pb-2 pr-4">IP Address</th>
-                    <th className="pb-2 pr-4">MAC Address</th>
-                    <th className="pb-2">Interface</th>
+        </div>
+        {arpLoading ? (
+          <p className="empty-state">Loading…</p>
+        ) : !arpTable?.length ? (
+          <p className="empty-state">No ARP entries.</p>
+        ) : (
+          <div className="table-scroll">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">IP address</th>
+                  <th scope="col">MAC address</th>
+                  <th scope="col">Interface</th>
+                  <th scope="col">State</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(arpTable as ARPEntry[]).map((entry) => (
+                  <tr key={`${entry.ip}-${entry.mac}`}>
+                    <td className="font-mono font-semibold">{entry.ip}</td>
+                    <td className="font-mono text-[0.6875rem] text-muted-foreground">
+                      {entry.mac || "—"}
+                    </td>
+                    <td className="font-mono text-muted-foreground">
+                      {entry.interface || "—"}
+                    </td>
+                    <td className="text-muted-foreground">{entry.state || "—"}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {(arpTable as ARPEntry[]).map((entry) => (
-                    <tr key={`${entry.ip}-${entry.mac}`} className="border-b last:border-0">
-                      <td className="py-2 pr-4 font-mono">{entry.ip}</td>
-                      <td className="py-2 pr-4 font-mono text-muted-foreground">{entry.mac || "—"}</td>
-                      <td className="py-2 text-muted-foreground">{entry.interface || "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
 }
