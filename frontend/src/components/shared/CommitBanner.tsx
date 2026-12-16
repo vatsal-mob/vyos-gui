@@ -1,3 +1,5 @@
+import ConfirmationBanner from "./ConfirmationBanner";
+import { useConfirmation } from "../../hooks/useConfirmation";
 import { useState } from "react";
 import { X } from "lucide-react";
 import { message, usePendingChanges } from "../../hooks/usePendingChanges";
@@ -8,10 +10,12 @@ export default function CommitBanner() {
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
   const { tokens, clear, remove, preview, commit } = usePendingChanges(open);
+  const status = useConfirmation();
   const busy = commit.isPending;
   const error = preview.error ?? commit.error;
 
-  if (!tokens.length && !commit.isSuccess) return null;
+  if (status.info?.snapshot) return <ConfirmationBanner status={status} />;
+  if (!tokens.length && (!commit.isSuccess || commit.data.timed)) return null;
   return (
     <aside
       aria-label="Pending configuration"
@@ -139,8 +143,9 @@ export default function CommitBanner() {
                 />
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <p className="text-xs text-muted-foreground">
-                    Estimated changes. A snapshot will be taken. Automatic
-                    rollback is unavailable.
+                    {preview.data?.timed_commit
+                      ? "A snapshot will be taken. Confirm within 3 minutes or VyOS will revert."
+                      : "Estimated changes. A snapshot will be taken. Automatic rollback is unavailable."}
                   </p>
                   <Button
                     disabled={
@@ -159,7 +164,11 @@ export default function CommitBanner() {
                       })
                     }
                   >
-                    {busy ? "Applying…" : "Apply and save"}
+                    {busy
+                      ? "Applying…"
+                      : preview.data?.timed_commit
+                        ? "Apply temporarily"
+                        : "Apply and save"}
                   </Button>
                 </div>
               </>

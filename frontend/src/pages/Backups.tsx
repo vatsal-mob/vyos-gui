@@ -1,3 +1,4 @@
+import { confirmationKey } from "../hooks/useConfirmation";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, Download, Plus, Upload } from "lucide-react";
@@ -20,6 +21,7 @@ interface Comparison {
   revision: string;
   diff: string;
   identical: boolean;
+  timed_commit: boolean;
 }
 type Target = number | File;
 
@@ -76,6 +78,10 @@ export default function Backups() {
               })
             ).data
           : await upload(target, revision);
+      if (["awaiting_confirmation", "unknown"].includes(result.state)) {
+        qc.setQueryData(confirmationKey, result);
+        return null;
+      }
       if (result.state !== "saved") throw new Error();
       return result.snapshot;
     },
@@ -84,7 +90,10 @@ export default function Backups() {
       setNote("");
       qc.invalidateQueries();
     },
-    onError: refresh,
+    onError: () => {
+      refresh();
+      qc.invalidateQueries({ queryKey: confirmationKey });
+    },
   });
   const busy = capture.isPending || compare.isPending || restore.isPending;
   const error =
@@ -175,7 +184,7 @@ export default function Backups() {
             Created backup #{capture.data.id}
           </p>
         )}
-        {restore.isSuccess && (
+        {restore.isSuccess && restore.data && (
           <p role="status" className="text-sm">
             Restored and saved. Recovery snapshot #{restore.data}
           </p>
@@ -245,8 +254,16 @@ export default function Backups() {
                 <ConfirmDialog
                   destructive
                   title="Replace running configuration?"
-                  description="The current configuration will be backed up first. Restoring and saving may disconnect you. Automatic rollback is unavailable."
-                  confirmLabel="Restore and save"
+                  description={
+                    preview.timed_commit
+                      ? "Restore temporarily. Confirm within 3 minutes or VyOS will revert."
+                      : "The current configuration will be backed up first. Restoring and saving may disconnect you. Automatic rollback is unavailable."
+                  }
+                  confirmLabel={
+                    preview.timed_commit
+                      ? "Restore temporarily"
+                      : "Restore and save"
+                  }
                   onConfirm={() => restore.mutate(preview)}
                   trigger={
                     <Button

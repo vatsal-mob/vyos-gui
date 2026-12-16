@@ -1,3 +1,4 @@
+import { confirmationKey } from "./useConfirmation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { usePendingStore } from "../store/pending";
@@ -5,6 +6,7 @@ import api from "../api/client";
 
 interface Review {
   revision: string;
+  timed_commit: boolean;
   changes: { kind: string; path: string; before: string[]; after: string[] }[];
 }
 
@@ -36,15 +38,23 @@ export function usePendingChanges(open: boolean) {
         note,
         revision: preview.data?.revision,
       });
+      if (["awaiting_confirmation", "unknown"].includes(response.data.state)) {
+        store.track(response.data.snapshot, tokens);
+        qc.setQueryData(confirmationKey, response.data);
+        return { version: response.data.snapshot, tokens: [], timed: true };
+      }
       if (response.data.state !== "saved") throw new Error();
-      return { version: response.data.snapshot, tokens };
+      return { version: response.data.snapshot, tokens, timed: false };
     },
     retry: false,
     onSuccess: ({ tokens: applied }) => {
       applied.forEach(store.remove);
       qc.invalidateQueries();
     },
-    onError: () => qc.invalidateQueries({ queryKey: ["snapshots"] }),
+    onError: () => {
+      qc.invalidateQueries({ queryKey: ["snapshots"] });
+      qc.invalidateQueries({ queryKey: confirmationKey });
+    },
   });
   return { ...store, preview, commit };
 }

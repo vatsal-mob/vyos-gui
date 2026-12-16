@@ -26,6 +26,7 @@ A self-hosted web interface for [VyOS](https://vyos.io/) Community Edition. Mana
 | **VPN** | WireGuard interface config, peer management, live status |
 | **Diagnostics** | Ping, traceroute (from router), ARP table |
 | **[Review changes](#review-and-recovery)** | Masked differences, individual removal, change notes and detection of external edits |
+| **[Timed confirmation](#timed-confirmation-in-simulation)** | Simulation only. Three-minute countdown, connectivity checks and rollback verification |
 | **[Backups](#configuration-backups)** | Encrypted snapshots, daily scheduling, comparison, download and restore |
 | **Audit Log** | Persistent event history and authenticated NDJSON export |
 | **System** | Hostname, NTP, login users, config viewer, reboot/poweroff |
@@ -143,6 +144,7 @@ pytest tests/
 | `VYOS_TLS_VERIFY` | Verify TLS cert | `false` |
 | `WAN_INTERFACE` | Override the lowest-metric IPv4 default route interface | automatic |
 | `HISTORY_ENABLED` | Sample the configured router every minute, even with no browser open | false in code, true in example |
+| `TIMED_COMMIT_BUILD` | Reserved for verified VyOS builds. Leave empty. No live builds are approved. | empty |
 | `SCHEDULED_BACKUPS` | Capture the default router daily and retain 30 scheduled snapshots | `false` |
 | `AUDIT_RETENTION_DAYS` | Days to retain audit events | `180` |
 | `HISTORY_PATH` | SQLite file for history, audit events and encrypted snapshots, relative to the backend working directory | `data/metrics.sqlite3` |
@@ -258,7 +260,20 @@ Deploy the frontend and backend together. Configuration forms use dedicated `/ap
 3. Optionally describe the change without secrets. **Apply and save** checks the reviewed configuration and command list against a new read. A mismatch requires another review. An unreadable configuration or failed recovery snapshot blocks the write.
 4. Check **Backups** for the operator, timestamp, note, snapshot ID and outcome. The audit log references the same snapshot ID. A saved result indicates a save acknowledgement. Applied means saving was unconfirmed. For an unknown or interrupted operation, inspect the router before attempting another write. Failed changes remain pending in the current tab.
 
-**Automatic rollback is unavailable.** Applying a configuration or restoring a backup can interrupt access. Have a separate recovery path before making connectivity changes. The local file lock coordinates app workers sharing one data volume. It cannot exclude external edits after the final read.
+**Live automatic rollback is disabled.** Applying a configuration or restoring a backup can interrupt access. Have a separate recovery path before making connectivity changes. The local file lock coordinates app workers sharing one data volume. It cannot exclude external edits after the final read.
+
+### Timed confirmation in simulation
+
+The production build list is empty. Leave `TIMED_COMMIT_BUILD` unset. Setting an unverified build blocks timed writes for the configured host. The ordinary **Apply and save** and **Restore and save** actions have no rollback timer.
+
+The simulated workflow uses VyOS [commit-confirm](https://docs.vyos.io/en/rolling/automation/vyos-api.html#commit-confirm). VyOS owns the timer, so closing the browser does not cancel it. The [CLI guide](https://docs.vyos.io/en/rolling/cli.html#commit-confirm) explains why the GUI requires an explicit reload policy. VyOS can otherwise reboot on expiry.
+
+1. **Apply temporarily** or **Restore temporarily** creates a recovery snapshot and requests a three-minute confirmation period. The GUI records the pending operation in SQLite before sending the request. Other configuration writes and saves are blocked until resolution.
+2. **Confirm and save** requires the original operator, working SSH and HTTP API access, the expected build and reload policy, and an unchanged post-apply configuration. The GUI stops accepting confirmations 15 seconds before the deadline. It saves only after a positive confirmation and a final configuration check.
+3. **Let it roll back** prevents confirmation and waits for the native timer. It does not immediately restore a file. The GUI reports verified rollback only after a new read matches the original snapshot. Staged edits stay available for review in the same tab after rollback.
+4. Reopen the GUI after interruption to check status. If the result remains uncertain, check the device through independent console access. An ambiguous confirmation never triggers an automatic save or retry. A confirmed but unsaved change may still be running. Check the running and saved configurations separately before further action.
+
+The authenticated status endpoint is `GET /api/vyos/confirmation`. Decision requests use `POST /api/vyos/confirmation/{snapshot}/confirm` or `POST /api/vyos/confirmation/{snapshot}/cancel`. The browser does not need to stay open for expiry, but status reconciliation requires a subsequent check.
 
 ### Configuration backups
 

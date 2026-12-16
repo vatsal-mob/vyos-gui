@@ -8,8 +8,8 @@ from functools import partial
 from typing import Any
 
 from fastapi import HTTPException
-from core import snapshots
-from vyos import review
+from core import confirmations, snapshots
+from vyos import review, timed
 from vyos.models import VyOSCredentials, VyOSResponse
 from vyos.rest_client import VyOSRESTClient, RESTClientError
 from vyos.ssh_client import VyOSSSHClient, SSHClientError, SaveUnconfirmed
@@ -93,20 +93,26 @@ class VyOSClient:
         else:
             review.validate_text(restore)
         with snapshots.exclusive(self.router):
+            confirmations.require_idle(self.router)
+            if timed.protected(self) and not expected:
+                raise HTTPException(409, "Stage and review timed changes first.")
             current = await self.running()
             target = commands if restore is None else [restore]
-            if expected is not None and snapshots.revision(self.router, current, target) != expected:
+            if expected is not None and timed.revision(self, current, target) != expected:
                 raise HTTPException(409, "Configuration changed. Review again before applying.")
+            await timed.preflight(self, current, commands, restore)
             kind = "commit" if restore is None else "restore"
             version = snapshots.record(self.router, current, kind, self.operator, note)
+            payload = [{"op": c["op"], "path": c["path"] +
+                        ([c["value"]] if c.get("value") is not None else [])}
+                       for c in commands]
+            if timed.protected(self):
+                return await timed.start(self, version, payload, restore)
             state = "unknown"
             try:
                 if restore is not None:
                     ok = await self._run_ssh(self._ssh.restore_config, restore)
                 elif self._rest:
-                    payload = [{"op": c["op"], "path": c["path"] +
-                                ([c["value"]] if c.get("value") is not None else [])}
-                               for c in commands]
                     response = await self._rest.configure(payload)
                     if not response.success:
                         state = "rejected"

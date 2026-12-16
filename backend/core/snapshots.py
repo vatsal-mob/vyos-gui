@@ -64,6 +64,9 @@ def database() -> Iterator[sqlite3.Connection]:
             id INTEGER PRIMARY KEY AUTOINCREMENT, router TEXT, created INTEGER,
             kind TEXT, operator TEXT, state TEXT, payload BLOB NOT NULL)""")
         db.execute("CREATE INDEX IF NOT EXISTS by_router ON snapshots(router,kind,id)")
+        db.execute("""CREATE TABLE IF NOT EXISTS confirmations (
+            router TEXT PRIMARY KEY, version INTEGER UNIQUE NOT NULL,
+            deadline INTEGER NOT NULL, digest TEXT NOT NULL DEFAULT '')""")
         yield db
 
 

@@ -95,3 +95,15 @@ class VyOSRESTClient:
             return resp.success
         except RESTClientError:
             return False
+
+    async def timed_change(self, commands: list[dict], restore: str | None,
+                           minutes: int) -> VyOSResponse:
+        """One native timed transaction. Never retry it as a plain commit."""
+        if restore is not None:
+            return await self._post("config-file", {
+                "op": "load", "string": restore, "confirm_time": minutes,
+            })
+        return await self._post("configure", {"commands": commands, "confirm_time": minutes})
+
+    async def confirm(self) -> VyOSResponse:
+        return await self._post("config-file", {"op": "confirm"})

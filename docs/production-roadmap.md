@@ -2,9 +2,11 @@
 
 ## Resume after restart
 
-Phase 1 reached main in `c5684a3` and hosted CI passed. Phase 2 adds staged configuration review and encrypted backup management. Timed commits and automatic rollback remain disabled pending compatibility testing. Do not deploy the default Portainer pin until both v1.6.0 images exist in GHCR. See README.md for backup, release and rollback steps.
+Phase 1 reached main in `c5684a3` and hosted CI passed. Phase 2 is complete for the mock-only scope, including staged configuration review and encrypted backup management. Timed commits and automatic rollback are implemented and tested with a simulated VyOS router. Live activation is disabled. Do not deploy the default Portainer pin until both v1.6.0 images exist in GHCR. See README.md for backup, release and rollback steps.
 
 Phase 1 verification covered 47 backend tests, frontend lint, type checking, build, one Vitest test and 12 Chromium checks of Login and Audit at 375, 768 and 1440 pixels in both themes. Router failures and recovery were simulated. Both images built locally and passed the deployment smoke test. A SQLite snapshot restored into a clean directory matched the source snapshot byte for byte. No load test was performed.
+
+Next, start Phase 3 with dashboard identity, connection state and data freshness. Keep live rollback validation separate.
 
 Preserve unrelated work and start new feature branches from current main. Use mocks for router interactions. Obtain explicit approval before changing router configuration.
 
@@ -48,14 +50,17 @@ Start with release and recovery infrastructure to support higher-impact configur
 
 ## Phase 2 — Configuration safety
 
-Local verification covered 63 backend tests, lint, type checking, one frontend unit test, a production build, 18 Chromium tests and a Docker smoke test. Configuration changes and recovery were simulated at 375, 768 and 1440 pixels in both themes. Scheduled backups are opt-in. Live restore and rollback validation require separate approval.
+Local verification covered 83 backend tests, lint, type checking, two frontend unit tests, a production build, 24 Chromium tests and a Docker smoke test. Configuration changes and recovery were simulated at 375, 768 and 1440 pixels in both themes. Scheduled backups are opt-in. Live restore and rollback validation require separate approval.
 
 - [x] Show a masked before-and-after diff, individual removal, validation and optional change descriptions. Detect external edits before applying.
 - [x] Capture a protected snapshot before applying changes or restoring.
-- [ ] Apply with timed confirmation where supported, verify connectivity, then confirm and save. Verify rollback behavior on supported VyOS versions before enabling it.
+- [x] Simulate native timed changes and restores, verify connectivity, then confirm and save. Verify cancellation, restart recovery, expiry without a browser, and configuration drift.
+- [x] Keep the live build list empty. Require explicit reload behavior and a matching build before enabling the timer.
 - [x] Preserve pending edits on failure, explain errors and distinguish applied changes from saved changes.
 - [x] Record operator, timestamp and version history. Schedule protected backups and test restoration.
 - [x] Test cancellation, rejected changes, lost connectivity, timeout and recovery with mocks.
+
+**Deferred live validation** requires separate approval for an isolated router with console access. Verify the exact VyOS build, acknowledgement messages, rollback after lost connectivity, the saved configuration after confirmation, and restore behavior before considering activation.
 
 ## Phase 3 — Dashboard and operations
 
